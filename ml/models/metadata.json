@@ -1,12 +1,28 @@
 {
   "model_name": "Random Forest Regressor (Optimized)",
+  "estimator_class": "RandomForestRegressor",
   "version": "v1.0",
   "filename": "crop_yield_model_v1.0.joblib",
+  "is_emergency_bootstrap": false,
+  "holdout_metrics_available": true,
   "dataset_name": "Indian Agricultural Crop Yield & Climate Dataset (1997-2020)",
   "dataset_version": "v1.0",
+  "data_checksums": {
+    "raw_csv_sha256": "ab9bc356b1f8107d490376cec24450a0e2906322ad25788ab22fb32537ab1f8f",
+    "processed_csv_sha256": "a5f2180b947bbe4dec0e2c6187e45f1ad6b03e495b8f484415ca992f0c8578df"
+  },
+  "environment": {
+    "python": "3.13.4",
+    "scikit_learn": "1.8.0",
+    "xgboost": "3.4.1",
+    "numpy": "2.4.3",
+    "pandas": "3.0.1",
+    "joblib": "1.5.3"
+  },
+  "random_state": 42,
   "training_records": 15525,
   "test_records": 3882,
-  "trained_at": "2026-09-21T15:27:09.418322",
+  "trained_at": "2026-12-17T13:37:13.941118",
   "target_variable": "Yield",
   "target_unit": "tonnes/hectare",
   "input_features": {
@@ -33,24 +49,52 @@
       "Crop_Year"
     ]
   },
+  "tuning": {
+    "performed": true,
+    "status": "RandomizedSearchCV (n_iter=8, cv=3) applied to RandomForestRegressor.",
+    "candidate_selected": "Random Forest Regressor"
+  },
   "metrics": {
     "mae": 0.8219,
     "mse": 23.0492,
     "rmse": 4.801,
     "r2": 0.8147,
-    "mape": 33.76
+    "mape": 33.76,
+    "mape_threshold_gt": 0.05,
+    "mape_eligible_records": 3876,
+    "mape_all_observations": 36.69,
+    "train_r2": 0.9878,
+    "train_mae": 0.2674
   },
   "cross_validation": {
     "cv_folds": 5,
     "metric": "R2",
-    "mean": 0.9044,
-    "std": 0.0334
+    "baseline_5fold_cv": {
+      "model": "Random Forest Regressor",
+      "mean": 0.9044,
+      "std": 0.0334
+    },
+    "randomized_search_3fold_cv_best_score": 0.908,
+    "post_selection_5fold_cv": {
+      "mean": 0.9054,
+      "std": 0.0345,
+      "note": "Evaluated on X_train after RandomizedSearchCV; may be optimistically biased and is not an independent test score."
+    },
+    "mean": 0.9054,
+    "std": 0.0345,
+    "baseline_mean": 0.9044,
+    "baseline_std": 0.0334
   },
   "best_hyperparameters": {
     "n_estimators": 200,
     "min_samples_split": 2,
     "min_samples_leaf": 1,
     "max_depth": null
+  },
+  "feature_importance_status": {
+    "available": true,
+    "method": "Mean Decrease in Impurity (MDI)",
+    "reason": null
   },
   "feature_importance_percent": {
     "Crop": 66.77,

@@ -30,12 +30,12 @@ The system utilizes an enterprise-grade Scikit-Learn `Pipeline` coupled with a `
               Predicted Yield (tonnes/hectare)
                               │
                               ▼
-              Non-Negative Evaluation Clipping [0, inf) / Runtime Floor [0.01, inf)
+              Non-Negative Post-Clipping [0, inf)
 ```
 
 ## 2. In-Memory Pipeline Persistence
 
 The fitted pipeline is serialized using `joblib` into `ml/models/crop_yield_model_v1.0.joblib`. During FastAPI backend startup:
-1. The serialized pipeline is loaded once into memory during the application lifespan (`PredictionEngine`).
-2. Incoming prediction payloads are transformed on-the-fly using the pre-fitted encoders and scalers inside the `Pipeline`.
-3. Eliminates per-request `joblib` disk deserialization overhead (formal runtime latency has not been load-benchmarked).
+1. The serialized pipeline is loaded once into memory during the application lifespan.
+2. Incoming prediction payloads are transformed identically using the pre-fitted encoders and scalers inside the `Pipeline`.
+3. Eliminates per-request joblib disk deserialization overhead during inference.

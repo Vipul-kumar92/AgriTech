@@ -24,16 +24,23 @@
 1. **ML Script & Doc Generation (`ml/training/train_and_evaluate.py`, `train_model.py`):**
    - Prevented Windows nested multiprocessing stalls (`n_jobs=1` on outer CV/search loops when RF uses `n_jobs=-1`).
    - Updated metadata/doc generator to record tuned 5-fold CV alongside baseline CV, corrected `crop_yield_model_v1.joblib` → `crop_yield_model_v1.0.joblib`, fixed MAPE LaTeX definition (`y_i > 0.05`), escaped `\mathcal` warning, removed unverified `< 15ms` latency claim, and clarified `train_model.py` as an emergency untuned fallback.
-2. **Backend API & Economics Safety (`admin.py`, `analytics.py`, `prediction.py`, `prediction_service.py`, `simulation_service.py`):**
-   - Replaced hardcoded empty-DB fallbacks (`4.9` rating → `0.0`, `"Rice"` crop → `"N/A"`).
+2. **Backend API, Model Safety & Provenance (`admin.py`, `analytics.py`, `models_info.py`, `main.py`, `prediction.py`, `prediction_service.py`, `simulation_service.py`):**
+   - Replaced hardcoded empty-DB fallbacks (`4.9` rating → `0.0`, `"Rice"` crop → `"N/A"`) and removed fabricated fallback feature-importance percentages (`/api/feature-importance` now returns `{"available": False, "features": []}` when model importance is unavailable).
    - Cached `/api/map/states` dataset reads via `_load_processed_df()`.
-   - Added explicit `interval_methodology = "heuristic_uncalibrated"` and clarified non-calibrated margin math in `prediction_service.py`.
+   - Added explicit `interval_methodology = "heuristic_uncalibrated"` (or `"emergency_heuristic_uncalibrated"` for emergency bootstrap) and clarified non-calibrated margin math in `prediction_service.py`.
    - Clamped negative arguments in `calculate_farm_economics()` and relabeled pricing metadata as static reference estimates (non-advisory).
-3. **Frontend Scientific Accuracy (`PredictionResultPage.jsx`, `ModelPerformancePage.jsx`, `AboutPage.jsx`):**
+   - Isolated emergency bootstrap inference (`crop_yield_model_emergency.joblib`, `metadata_emergency.json`) cleanly from holdout-evaluated metrics and exposed `is_emergency_bootstrap` / `holdout_metrics_available` flags on `/api/health`, `/api/analytics`, and `/api/models`.
+3. **ML Tuning Dispatch, Feature Importance Guard & Temporal Pipeline (`ml/training/train_and_evaluate.py`, `train_model.py`):**
+   - Replaced silent `XGBRegressor` fallback branch with strict `select_tuning_spec()` supporting `"Random Forest Regressor"`, `"Extra Trees Regressor"`, and `"XGBoost Regressor"` (`tuning_performed=False` otherwise).
+   - Implemented `compute_feature_importance()` returning explicit `available=False, importances=None` for estimators lacking `feature_importances_` (zero fabricated defaults).
+   - Separated `baseline_5fold_cv`, `randomized_search_3fold_cv_best_score`, and `post_selection_5fold_cv` (noting post-selection optimism bias) in `metadata.json` and `docs/model-evaluation.md`.
+   - Integrated chronological validation (`cutoff_year=2015` and `cutoff_year=2016`) directly into `train_and_evaluate.py`, exporting `ml/models/chronological_validation.json` while keeping the 80:20 random holdout split intact.
+   - Archived original `2026-09-21` model metadata and comparison CSV to `ml/models/archive/` and re-executed the training suite (`2026-12-17T13:37:13.941118`) recording raw/processed SHA-256 checksums and exact package versions (`python=3.13.4`, `scikit_learn=1.8.0`, `xgboost=3.4.1`, `numpy=2.4.3`, `pandas=3.0.1`, `joblib=1.5.3`).
+4. **Frontend Scientific Accuracy (`PredictionResultPage.jsx`, `ModelPerformancePage.jsx`, `AboutPage.jsx`):**
    - Replaced `"Estimated 80% Empirical Interval"` with `"Indicative Heuristic Uncertainty Range"`.
    - Distinguished baseline (`0.9044`) vs tuned (`0.9054`) 5-fold CV and disclosed chronological evaluation degradation.
    - Updated DES workforce figure (`>40%`) and upstream `Yield` aggregation disclosure.
-4. **Repository Documentation Reconciliation (`README.md`, `PROJECT_PLAN.md`, `TESTING.md`, `docs/*.md`):**
+5. **Repository Documentation Reconciliation (`README.md`, `PROJECT_PLAN.md`, `TESTING.md`, `docs/*.md`):**
    - Fixed React (`18.3.1`), React Router (`6.23.1`), `/api` prefix, `FARMER`/`ADMIN` roles, `v1.0` filenames, historical superseded targets, full API catalog, and removed plaintext demo passwords from docs.
 
 ---
@@ -42,7 +49,7 @@
 1. **Upstream DES-MoAFW District-Level Raw Audit:** Raw district files before third-party state aggregation (`Aswins10/Agricultural-Crop-Yield-in-Indian-States-Dataset`) are not present in this repo; therefore, the exact district averaging vs summation rule explaining why `7,093` rows differ between `Yield` and `Production / Area` cannot be reconstructed locally.
 2. **Live Open-Meteo External HTTPS Weather Fetching Inside Sandbox:** Standard sandbox blocks external network I/O; live Open-Meteo responses depend on internet connectivity and fall back to IMD benchmarks when unreachable.
 3. **Production Load / Latency Benchmarking:** Concurrent throughput and p95 latency under load were not formally load-tested (`locust`/`k6` benchmarks do not exist in the repository).
-4. **Original Unmodified `ml/models/metadata.json` Timestamp & Schema:** Historical `ml/models/crop_yield_model_v1.0.joblib` and `metadata.json` were intentionally preserved untouched so existing production artifacts remain verifiable; rerunning `python ml/training/train_and_evaluate.py` will refresh `metadata.json` with the expanded CV breakdown if desired.
+4. **Preserved `2026-09-21` Baseline vs. Re-Executed Artifacts:** Historical `metadata.json` (`2026-09-21`) and `model_comparison.csv` were archived to `ml/models/archive/`; `ml/training/train_and_evaluate.py` was cleanly re-executed on `2026-12-17T13:37:13`, confirming exact metric reproduction alongside integrated CV separation, SHA-256 checksums, and `ml/models/chronological_validation.json`.
 
 ---
 
@@ -71,16 +78,16 @@
 
 | Test Suite | Command | Environment | Result |
 | :--- | :--- | :--- | :--- |
-| **ML, Security & Audit Unit Suite** | `python -m pytest tests/test_ml_pipeline.py tests/test_security_and_config.py tests/test_audit_fixes.py -v` | Sandboxed (`BypassSandbox=false`) | **13 PASSED, 0 FAILED** |
+| **ML, Security & Audit Unit Suite** | `python -m pytest tests/test_ml_pipeline.py tests/test_security_and_config.py tests/test_audit_fixes.py -v` | Sandboxed (`BypassSandbox=false`) | **18 PASSED, 0 FAILED** |
 | **Full FastAPI + MongoDB Integration Suite** | `python -m pytest backend/tests/test_api.py -v` | Host MongoDB (`BypassSandbox=true`; timed out in offline sandbox) | **16 PASSED, 0 FAILED** |
 | **Frontend Vitest Unit Suite** | `cd frontend && npm test` | Sandboxed | **3 Files / 7 Tests PASSED** |
-| **Frontend Production Bundle** | `cd frontend && npm run build` | Sandboxed | **BUILT cleanly (`13.58s`)** |
+| **Frontend Production Bundle** | `cd frontend && npm run build` | Sandboxed | **BUILT cleanly (`13.58s`, pass-1 baseline)** |
 
 ---
 
 ## 7. Files Created & Modified
-- **Created (10 files):** `docs/RESEARCH_AUDIT_REPORT.md`, `docs/VERIFIED_EXPERIMENT_RESULTS.md`, `docs/DATASET_PROVENANCE.md`, `docs/METHODOLOGY.md`, `docs/REPRODUCIBILITY.md`, `docs/IMPLEMENTATION_DETAILS.md`, `docs/LIMITATIONS_AND_FUTURE_WORK.md`, `docs/CHANGELOG_RESEARCH.md`, `docs/FINAL_RESEARCH_READINESS_REPORT.md`, `tests/test_audit_fixes.py`.
-- **Modified (20 files):** `ml/training/train_and_evaluate.py`, `train_model.py`, `backend/app/routes/admin.py`, `backend/app/routes/analytics.py`, `backend/app/schemas/prediction.py`, `backend/app/services/prediction_service.py`, `backend/app/services/simulation_service.py`, `frontend/src/pages/PredictionResultPage.jsx`, `frontend/src/pages/ModelPerformancePage.jsx`, `frontend/src/pages/AboutPage.jsx`, `README.md`, `PROJECT_PLAN.md`, `TESTING.md`, `docs/api.md`, `docs/architecture.md`, `docs/database.md`, `docs/dataset.md`, `docs/model-evaluation.md`, `docs/ml-pipeline.md`, `docs/viva.md`.
+- **Created (11+ artifacts):** `docs/RESEARCH_AUDIT_REPORT.md`, `docs/VERIFIED_EXPERIMENT_RESULTS.md`, `docs/DATASET_PROVENANCE.md`, `docs/METHODOLOGY.md`, `docs/REPRODUCIBILITY.md`, `docs/IMPLEMENTATION_DETAILS.md`, `docs/LIMITATIONS_AND_FUTURE_WORK.md`, `docs/CHANGELOG_RESEARCH.md`, `docs/FINAL_RESEARCH_READINESS_REPORT.md`, `tests/test_audit_fixes.py`, `ml/models/chronological_validation.json`, plus `ml/models/archive/` historical snapshots (`metadata_2026-09-21_v1.0.json`, `model_comparison_2026-09-21.csv`).
+- **Modified (22 files):** `ml/training/train_and_evaluate.py`, `train_model.py`, `ml/models/metadata.json`, `ml/models/model_comparison.csv`, `ml/models/crop_yield_model_v1.0.joblib`, `backend/app/routes/admin.py`, `backend/app/routes/analytics.py`, `backend/app/routes/models_info.py`, `backend/app/main.py`, `backend/app/schemas/prediction.py`, `backend/app/services/prediction_service.py`, `backend/app/services/simulation_service.py`, `frontend/src/pages/PredictionResultPage.jsx`, `frontend/src/pages/ModelPerformancePage.jsx`, `frontend/src/pages/AboutPage.jsx`, `README.md`, `PROJECT_PLAN.md`, `TESTING.md`, `docs/api.md`, `docs/architecture.md`, `docs/database.md`, `docs/dataset.md`, `docs/model-evaluation.md`, `docs/ml-pipeline.md`, `docs/viva.md`.
 
 ---
 

@@ -38,8 +38,8 @@ async def list_model_benchmarks():
             active_meta = json.load(f)
 
     return {
-        "active_version": active_meta.get("version", "v1.0"),
-        "active_model_name": active_meta.get("model_name", "Random Forest Regressor (Optimized)"),
+        "active_version": active_meta.get("version", "unavailable"),
+        "active_model_name": active_meta.get("model_name", "Unavailable"),
         "models_benchmark": models_list,
         "active_model_metadata": active_meta
     }

@@ -18,7 +18,7 @@ To evaluate continuous crop yield predictions in **tonnes/hectare**, five indust
    Quantifies the proportion of variance in crop yield explained by the agricultural, meteorological, and management input features.
 5. **Mean Absolute Percentage Error (MAPE, Thresholded $y_i > 0.05$)**:
    $$\text{MAPE}_{>0.05} = \frac{100}{|\mathcal{E}|} \sum_{i \in \mathcal{E}} \left| \frac{y_i - \hat{y}_i}{y_i} \right|, \quad \mathcal{E} = \{i : y_i > 0.05\}$$
-   Measures relative prediction inaccuracy across eligible non-near-zero observations (`3,876 / 3,882` test rows; excluding `6` observations with $y_i \le 0.05$). Unfiltered MAPE across all `3,882` test rows for the tuned Random Forest is `36.69%`.
+   Measures relative prediction error while excluding near-zero observations ($y_i \le 0.05\text{ t/ha}$).
 
 ---
 
@@ -42,8 +42,12 @@ To evaluate continuous crop yield predictions in **tonnes/hectare**, five indust
 * **Test MAE**: **0.8219 tonnes/ha**
 * **Test RMSE**: **4.8010 tonnes/ha**
 * **Test $R^2$**: **0.8147**
-* **Test MAPE ($y > 0.05$)**: **33.76%** *(unfiltered all `3,882` rows: `36.69%`)*
-* **5-Fold CV $R^2$ (Tuned RF)**: **0.9054 ± 0.0345** *(3-fold `RandomizedSearchCV` best score: `0.9080`; baseline RF 5-fold CV: `0.9044 ± 0.0334`)*
+* **Test MAPE**: **33.76%**
+
+### Cross-Validation Breakdown (Training Split Only)
+* **Baseline 5-Fold CV $R^2$**: **0.9044 ± 0.0334** (Random Forest Regressor)
+* **RandomizedSearchCV 3-Fold Best CV $R^2$**: **0.908**
+* **Post-Selection 5-Fold CV $R^2$**: **0.9054 ± 0.0345** — *Note: Evaluated on X_train after RandomizedSearchCV; may be optimistically biased and is not an independent test score.*
 
 ### Agronomic Decision-Support Implications
 The champion model achieves an $R^2$ score over **0.81**, explaining the overwhelming majority of variance across 54 distinct crops. Prediction errors average **0.82 tonnes/ha**, providing farmers and agricultural planners with an empirical foundation for seasonal yield forecasting.

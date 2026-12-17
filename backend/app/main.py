@@ -94,7 +94,9 @@ async def health_check():
         "database_connected": db_connected,
         "model_loaded": model_loaded,
         "active_model_version": engine.metadata.get("version", "v1.0"),
-        "active_model_name": engine.metadata.get("model_name", "Random Forest Regressor (Optimized)")
+        "active_model_name": engine.metadata.get("model_name", "Unknown"),
+        "is_emergency_bootstrap": engine.is_emergency_bootstrap,
+        "holdout_metrics_available": bool(engine.metadata.get("holdout_metrics_available", not engine.is_emergency_bootstrap)),
     }
 
 @app.get("/", tags=["Root"])

@@ -1,9 +1,12 @@
 # Verified Experiment Results
 
 **Dataset:** `ml/data/processed/cleaned_crop_yield.csv` (`19,407` rows, `54` crops, `30` states/UTs, `6` seasons, years `1997–2020`).  
+**Dataset SHA-256 Checksums:**  
+- Raw (`ml/data/raw/crop_yield.csv`): `ab9bc356b1f8107d490376cec24450a0e2906322ad25788ab22fb32537ab1f8f`  
+- Processed (`ml/data/processed/cleaned_crop_yield.csv`): `a5f2180b947bbe4dec0e2c6187e45f1ad6b03e495b8f484415ca992f0c8578df`  
 **Random Split Configuration:** `train_test_split(..., test_size=0.20, random_state=42)` → **`15,525` training records**, **`3,882` holdout test records**.  
 **Preprocessing Isolation:** `ColumnTransformer` (`OneHotEncoder(handle_unknown='ignore', sparse_output=False)` on `['Crop', 'Season', 'State']`; `StandardScaler()` on `['Area', 'Annual_Rainfall', 'Fertilizer_per_Ha', 'Pesticide_per_Ha', 'Crop_Year']`) fitted solely on `X_train` inside `Pipeline`.  
-**Environment Verified:** Python `3.13.4`, Scikit-Learn `1.8.0`, XGBoost `3.4.1`, NumPy `2.4.3`, Pandas `3.0.1` on Windows 11 (`AMD64`).
+**Environment & Run Provenance:** Python `3.13.4`, Scikit-Learn `1.8.0`, XGBoost `3.4.1`, NumPy `2.4.3`, Pandas `3.0.1`, Joblib `1.5.3`; re-executed `2026-12-17T13:37:13.941118` (`ml/models/metadata.json`). Prior `2026-09-21` artifacts archived at `ml/models/archive/`.
 
 ---
 
@@ -33,15 +36,17 @@ All six baseline runs reproduced **identically** to 4 decimal places (`R²`, `MA
   - **Train Metrics ($n = 15,525$):** $R^2 = 0.9878$, $\text{MAE} = 0.2674\text{ t/ha}$, $\text{RMSE} = 1.3294\text{ t/ha}$.
   - **Holdout Test Metrics ($n = 3,882$):** $R^2 = 0.8147$, $\text{MAE} = 0.8219\text{ t/ha}$, $\text{MSE} = 23.0492$, $\text{RMSE} = 4.8010\text{ t/ha}$.
   - **Holdout MAPE:** `33.76%` (`y > 0.05`, $n = 3,876$, `6` excluded); `36.69%` across all $3,882$ test rows.
-  - **RandomizedSearchCV 3-Fold CV Best Score:** `0.9080`.
-  - **Tuned RF 5-Fold CV ($K=5$, `random_state=42`):** `0.9054 ± 0.0345` (folds: `[0.9416, 0.8603, 0.8776, 0.8994, 0.9478]`). *(Note: `ml/models/metadata.json` previously logged baseline RF's `0.9044 ± 0.0334` alongside the tuned test metrics.)*
+  - **Cross-Validation Breakdown (Training Split $N = 15,525$ Only — Not Independent Test Performance):**
+    - **Baseline 5-Fold CV (`RandomForestRegressor`, `n_estimators=100, max_depth=20`):** `0.9044 ± 0.0334`.
+    - **`RandomizedSearchCV` 3-Fold `best_score_`:** `0.9080`.
+    - **Post-Selection Tuned 5-Fold CV (`n_estimators=200, max_depth=None`):** `0.9054 ± 0.0345` *(may be optimistically biased because `RandomizedSearchCV` already used `X_train` to select hyperparameters; never report as independent holdout performance)*.
 - **Untuned vs. Tuned Random Forest Comparison:** Removing `max_depth=20` and doubling `n_estimators` from `100` to `200` improved Test $R^2$ (`0.8071 → 0.8147`, $+0.0076$), lowered Test MAE by `18.7%` (`1.0109 → 0.8219 t/ha`), and reduced filtered MAPE from `66.59%` to `33.76%`, while widening the train-test $R^2$ gap from `0.1738` to `0.1731` (indicating near-interpolation on training folds).
 
 ---
 
 ## 3. Additional Chronological (Temporal) Validation Experiment
 
-To test genuine forward temporal generalization without future-year training contamination, two chronological splits were executed cleanly (`ColumnTransformer` fitted strictly on historical training years):
+Saved to `ml/models/chronological_validation.json` (generated `2026-12-17T13:37:13.913593` during `ml/training/train_and_evaluate.py`). To test genuine forward temporal generalization without future-year training contamination, two chronological splits were executed cleanly (`ColumnTransformer` fitted strictly on `Crop_Year <= cutoff_year`, preserving the random 80/20 benchmark separately):
 
 ### A. Split 1: Train `1997–2015` ($N=15,182$) → Test `2016–2020` ($N=4,225$)
 

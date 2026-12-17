@@ -219,13 +219,14 @@ async def get_analytics_overview(
     top_crop_res = await cursor_crop.to_list(length=1)
     most_predicted_crop = top_crop_res[0]["_id"] if top_crop_res and top_crop_res[0].get("_id") else "N/A"
 
-    # Active model metadata
-    model_r2 = 0.8147
-    active_model_name = "Random Forest Regressor (Optimized)"
+    # Active model metadata (do not report hardcoded holdout metrics if metadata is missing or emergency-only)
+    model_r2 = None
+    active_model_name = "Unavailable"
     if os.path.exists(settings.METADATA_PATH):
         with open(settings.METADATA_PATH, "r", encoding="utf-8") as f:
             meta = json.load(f)
-            model_r2 = meta.get("metrics", {}).get("r2", 0.8147)
+            if not meta.get("is_emergency_bootstrap"):
+                model_r2 = (meta.get("metrics") or {}).get("r2")
             active_model_name = meta.get("model_name", active_model_name)
 
     return {
@@ -264,23 +265,35 @@ async def get_dataset_statistics():
 
 @router.get("/feature-importance", response_model=Dict[str, Any])
 async def get_feature_importance():
-    """Retrieve model feature influence ranking and explainability context."""
+    """Retrieve model feature influence ranking computed from fitted metadata (never fabricated)."""
+    feat_imp = None
+    model_name = "Unavailable"
+    method = None
+    reason = "Model metadata file not found."
     if os.path.exists(settings.METADATA_PATH):
         with open(settings.METADATA_PATH, "r", encoding="utf-8") as f:
             meta = json.load(f)
-            feat_imp = meta.get("feature_importance_percent", {})
-            model_name = meta.get("model_name", "Random Forest Regressor (Optimized)")
-    else:
-        feat_imp = {
-            "Crop": 66.77, "State": 14.83, "Area": 8.84, "Annual_Rainfall": 4.10,
-            "Pesticide_per_Ha": 1.61, "Crop_Year": 1.58, "Fertilizer_per_Ha": 1.25, "Season": 1.00
+            feat_imp = meta.get("feature_importance_percent")
+            model_name = meta.get("model_name", "Unknown")
+            imp_status = meta.get("feature_importance_status") or {}
+            method = imp_status.get("method", "Mean Decrease in Impurity (MDI)" if feat_imp else None)
+            reason = imp_status.get("reason")
+
+    if not feat_imp:
+        return {
+            "model_name": model_name,
+            "available": False,
+            "method": method,
+            "features": [],
+            "academic_note": reason or "Feature importance is unavailable for this estimator."
         }
-        model_name = "Random Forest Regressor (Optimized)"
 
     ranked_features = [{"feature": k, "influence_percent": v} for k, v in feat_imp.items()]
 
     return {
         "model_name": model_name,
+        "available": True,
+        "method": method,
         "features": ranked_features,
         "academic_note": "Feature importance reflects Gini impurity reduction across decision trees. It quantifies statistical model dependence and predictive weight, but does NOT establish agronomic physiological causality."
     }

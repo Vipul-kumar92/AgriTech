@@ -12,14 +12,14 @@ This document records the empirical results of all regression experiments conduc
 | **EXP-004** | Baseline Gradient Boosting Regressor | Gradient Boosting Regressor | 1.3745 | 5.5718 | **0.7504** | 87.10% | Initial benchmark run with 80/20 split on 15525 samples. |
 | **EXP-005** | Baseline Extra Trees Regressor | Extra Trees Regressor | 0.9621 | 4.9682 | **0.8016** | 65.71% | Initial benchmark run with 80/20 split on 15525 samples. |
 | **EXP-006** | Baseline XGBoost Regressor | XGBoost Regressor | 1.2550 | 5.1796 | **0.7843** | 78.28% | Initial benchmark run with 80/20 split on 15525 samples. |
-| **EXP-007** | Hyperparameter-Tuned Random Forest Regressor | Random Forest Regressor | 0.8219 | 4.8010 | **0.8147** | 33.76% | RandomizedSearchCV with 3-fold cross validation on parameter grid. |
+| **EXP-007** | Hyperparameter-Tuned Random Forest Regressor | Random Forest Regressor | 0.8219 | 4.8010 | **0.8147** | 33.76% | RandomizedSearchCV (n_iter=8, cv=3) applied to RandomForestRegressor. |
 
 ---
 
 ## Detailed Experiment Logs
 
 ### EXP-001: Baseline Linear Regression
-* **Date**: 2026-09-21
+* **Date**: 2026-12-17
 * **Model Type**: `Linear Regression`
 * **Dataset**: `cleaned_crop_yield.csv` (19,407 observations, 80/20 train/test split)
 * **Features Used**: Categorical (`Crop`, `Season`, `State`) + Numerical (`Area`, `Annual_Rainfall`, `Fertilizer_per_Ha`, `Pesticide_per_Ha`, `Crop_Year`)
@@ -31,7 +31,7 @@ This document records the empirical results of all regression experiments conduc
 * **Key Observations**: Initial benchmark run with 80/20 split on 15525 samples.
 
 ### EXP-002: Baseline Decision Tree Regressor
-* **Date**: 2026-09-21
+* **Date**: 2026-12-17
 * **Model Type**: `Decision Tree Regressor`
 * **Dataset**: `cleaned_crop_yield.csv` (19,407 observations, 80/20 train/test split)
 * **Features Used**: Categorical (`Crop`, `Season`, `State`) + Numerical (`Area`, `Annual_Rainfall`, `Fertilizer_per_Ha`, `Pesticide_per_Ha`, `Crop_Year`)
@@ -43,7 +43,7 @@ This document records the empirical results of all regression experiments conduc
 * **Key Observations**: Initial benchmark run with 80/20 split on 15525 samples.
 
 ### EXP-003: Baseline Random Forest Regressor
-* **Date**: 2026-09-21
+* **Date**: 2026-12-17
 * **Model Type**: `Random Forest Regressor`
 * **Dataset**: `cleaned_crop_yield.csv` (19,407 observations, 80/20 train/test split)
 * **Features Used**: Categorical (`Crop`, `Season`, `State`) + Numerical (`Area`, `Annual_Rainfall`, `Fertilizer_per_Ha`, `Pesticide_per_Ha`, `Crop_Year`)
@@ -55,7 +55,7 @@ This document records the empirical results of all regression experiments conduc
 * **Key Observations**: Initial benchmark run with 80/20 split on 15525 samples.
 
 ### EXP-004: Baseline Gradient Boosting Regressor
-* **Date**: 2026-09-21
+* **Date**: 2026-12-17
 * **Model Type**: `Gradient Boosting Regressor`
 * **Dataset**: `cleaned_crop_yield.csv` (19,407 observations, 80/20 train/test split)
 * **Features Used**: Categorical (`Crop`, `Season`, `State`) + Numerical (`Area`, `Annual_Rainfall`, `Fertilizer_per_Ha`, `Pesticide_per_Ha`, `Crop_Year`)
@@ -67,7 +67,7 @@ This document records the empirical results of all regression experiments conduc
 * **Key Observations**: Initial benchmark run with 80/20 split on 15525 samples.
 
 ### EXP-005: Baseline Extra Trees Regressor
-* **Date**: 2026-09-21
+* **Date**: 2026-12-17
 * **Model Type**: `Extra Trees Regressor`
 * **Dataset**: `cleaned_crop_yield.csv` (19,407 observations, 80/20 train/test split)
 * **Features Used**: Categorical (`Crop`, `Season`, `State`) + Numerical (`Area`, `Annual_Rainfall`, `Fertilizer_per_Ha`, `Pesticide_per_Ha`, `Crop_Year`)
@@ -79,7 +79,7 @@ This document records the empirical results of all regression experiments conduc
 * **Key Observations**: Initial benchmark run with 80/20 split on 15525 samples.
 
 ### EXP-006: Baseline XGBoost Regressor
-* **Date**: 2026-09-21
+* **Date**: 2026-12-17
 * **Model Type**: `XGBoost Regressor`
 * **Dataset**: `cleaned_crop_yield.csv` (19,407 observations, 80/20 train/test split)
 * **Features Used**: Categorical (`Crop`, `Season`, `State`) + Numerical (`Area`, `Annual_Rainfall`, `Fertilizer_per_Ha`, `Pesticide_per_Ha`, `Crop_Year`)
@@ -91,7 +91,7 @@ This document records the empirical results of all regression experiments conduc
 * **Key Observations**: Initial benchmark run with 80/20 split on 15525 samples.
 
 ### EXP-007: Hyperparameter-Tuned Random Forest Regressor
-* **Date**: 2026-09-21
+* **Date**: 2026-12-17
 * **Model Type**: `Random Forest Regressor`
 * **Dataset**: `cleaned_crop_yield.csv` (19,407 observations, 80/20 train/test split)
 * **Features Used**: Categorical (`Crop`, `Season`, `State`) + Numerical (`Area`, `Annual_Rainfall`, `Fertilizer_per_Ha`, `Pesticide_per_Ha`, `Crop_Year`)
@@ -100,12 +100,12 @@ This document records the empirical results of all regression experiments conduc
   - RMSE: **4.801 tonnes/ha**
   - R²: **0.8147**
   - MAPE: **33.76%**
-* **Key Observations**: RandomizedSearchCV with 3-fold cross validation on parameter grid.
+* **Key Observations**: RandomizedSearchCV (n_iter=8, cv=3) applied to RandomForestRegressor.
 
 ---
 
 ## Champion Model Selection & Tuning Rationale
 
 * **Champion Model**: `Random Forest Regressor`
-* **Best Hyperparameters**: `{"regressor__n_estimators": 200, "regressor__min_samples_split": 2, "regressor__min_samples_leaf": 1, "regressor__max_depth": null}`
+* **Best Hyperparameters**: `{"n_estimators": 200, "min_samples_split": 2, "min_samples_leaf": 1, "max_depth": null}`
 * **Experimental Conclusion**: Non-linear tree ensemble architectures consistently outscore parametric linear regression. Linear regression struggles with high variance between crop types (e.g. Rice at ~3 t/ha vs. Sugarcane at ~70 t/ha), resulting in low R² values. In contrast, `Random Forest Regressor` captures localized interactions between geographic state, agro-climatic season, crop genotype, and fertilizer application rate without data leakage.

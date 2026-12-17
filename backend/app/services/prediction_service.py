@@ -25,6 +25,7 @@ class PredictionEngine:
     def __init__(self):
         self.pipeline = None
         self.metadata = {}
+        self.is_emergency_bootstrap = False
         self.load_model()
 
     @classmethod
@@ -34,25 +35,46 @@ class PredictionEngine:
         return cls._instance
 
     def load_model(self):
-        """Load serialized pipeline and metadata into memory."""
+        """Load serialized research pipeline or fall back cleanly to emergency bootstrap artifact."""
         try:
-            if not os.path.exists(settings.MODEL_PATH):
-                logger.warning(f"Model file not found at {settings.MODEL_PATH}. Attempting automatic quick-train...")
-                train_script = os.path.join(settings.BASE_DIR, "train_model.py")
-                if os.path.exists(train_script):
-                    import subprocess
-                    import sys
-                    subprocess.run([sys.executable, train_script], cwd=settings.BASE_DIR, check=True)
+            emergency_model_path = os.path.join(os.path.dirname(settings.MODEL_PATH), "crop_yield_model_emergency.joblib")
+            emergency_meta_path = os.path.join(os.path.dirname(settings.METADATA_PATH), "metadata_emergency.json")
+
+            if os.path.exists(settings.MODEL_PATH):
+                logger.info(f"Loading evaluated production pipeline from {settings.MODEL_PATH} ...")
+                self.pipeline = joblib.load(settings.MODEL_PATH)
+                self.is_emergency_bootstrap = False
+                if os.path.exists(settings.METADATA_PATH):
+                    with open(settings.METADATA_PATH, "r", encoding="utf-8") as f:
+                        self.metadata = json.load(f)
                 else:
-                    logger.error(f"Model file not found at {settings.MODEL_PATH}")
-                    return
-            
-            logger.info(f"Loading production pipeline from {settings.MODEL_PATH} ...")
-            self.pipeline = joblib.load(settings.MODEL_PATH)
-            
-            if os.path.exists(settings.METADATA_PATH):
-                with open(settings.METADATA_PATH, "r", encoding="utf-8") as f:
-                    self.metadata = json.load(f)
+                    self.metadata = {"holdout_metrics_available": False, "metrics": None}
+            else:
+                logger.warning(
+                    f"Research model missing at {settings.MODEL_PATH}. Bootstrapping separate emergency model..."
+                )
+                if not os.path.exists(emergency_model_path):
+                    train_script = os.path.join(settings.BASE_DIR, "train_model.py")
+                    if os.path.exists(train_script):
+                        import subprocess
+                        import sys
+                        subprocess.run([sys.executable, train_script], cwd=settings.BASE_DIR, check=True)
+                    else:
+                        logger.error(f"Emergency bootstrap script not found at {train_script}")
+                        return
+                self.pipeline = joblib.load(emergency_model_path)
+                self.is_emergency_bootstrap = True
+                if os.path.exists(emergency_meta_path):
+                    with open(emergency_meta_path, "r", encoding="utf-8") as f:
+                        self.metadata = json.load(f)
+                else:
+                    self.metadata = {
+                        "model_name": "Random Forest Regressor (Emergency Bootstrap)",
+                        "version": "emergency-bootstrap",
+                        "is_emergency_bootstrap": True,
+                        "holdout_metrics_available": False,
+                        "metrics": None,
+                    }
             logger.info(f"Model {self.metadata.get('model_name', 'Unknown')} loaded successfully!")
         except Exception as e:
             logger.error(f"Failed to load ML pipeline: {str(e)}")
@@ -98,17 +120,20 @@ class PredictionEngine:
         # Calculate total harvested production
         total_production = round(predicted_yield * input_data.area, 2)
 
-        # Heuristic uncertainty band derived from empirical holdout RMSE (indicative range, not a calibrated 80% CI)
-        rmse = self.metadata.get("metrics", {}).get("rmse", 4.801)
-        margin = round(min(predicted_yield * 0.25, 1.28 * (rmse / 5.0)), 2)
+        # Heuristic uncertainty band derived from empirical holdout RMSE when evaluated metrics exist
+        metrics_dict = self.metadata.get("metrics") or {}
+        rmse = metrics_dict.get("rmse")
+        if rmse is not None and not self.is_emergency_bootstrap:
+            margin = round(min(predicted_yield * 0.25, 1.28 * (rmse / 5.0)), 2)
+            interval_method = "heuristic_uncalibrated"
+        else:
+            margin = round(predicted_yield * 0.25, 2)
+            interval_method = "emergency_heuristic_uncalibrated"
         lower_bound = max(0.01, round(predicted_yield - margin, 2))
         upper_bound = round(predicted_yield + margin, 2)
 
-        # Extract model feature influences
-        feature_importance = self.metadata.get("feature_importance_percent", {
-            "Crop": 66.77, "State": 14.83, "Area": 8.84, "Annual_Rainfall": 4.10,
-            "Pesticide_per_Ha": 1.61, "Crop_Year": 1.58, "Fertilizer_per_Ha": 1.25, "Season": 1.00
-        })
+        # Extract real model feature influences from metadata (never invent hardcoded fallback percentages)
+        feature_importance = self.metadata.get("feature_importance_percent") or {}
 
         input_summary = {
             "crop": input_data.crop,
@@ -162,6 +187,7 @@ class PredictionEngine:
             predicted_total_production=total_production,
             production_unit="metric tonnes",
             prediction_interval={"lower": lower_bound, "upper": upper_bound},
+            interval_methodology=interval_method,
             model_version=self.metadata.get("version", "v1.0"),
             model_name=self.metadata.get("model_name", "Random Forest Regressor (Optimized)"),
             created_at=prediction_doc["created_at"].isoformat(),
