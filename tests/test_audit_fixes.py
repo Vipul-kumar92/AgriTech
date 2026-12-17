@@ -236,12 +236,20 @@ def test_chronological_validation_enforces_temporal_cutoff():
             "Yield": 3.2 + (yr - 2012) * 0.1,
         })
     df = pd.DataFrame(rows)
-    res = run_chronological_validation(df, cutoff_year=2016, random_state=42)
+    res = run_chronological_validation(df, cutoff_year=2016, random_state=42, run_temporal_tuning=False)
     assert res is not None
     assert res["cutoff_year"] == 2016
     assert res["train_years"] == "2012-2016"
     assert res["test_years"] == "2017-2019"
     assert res["train_records"] == 5
     assert res["test_records"] == 3
-    assert len(res["results"]) == 8
+    assert len(res["baseline_results"]) == 7
+    assert all("d=None, n=200" not in r["model"] for r in res["results"])
+    assert "RandomizedSearchCV fit solely on Crop_Year <= 2016" in res["model_selection_isolation"]
     assert run_chronological_validation(df, cutoff_year=2025, random_state=42) is None
+
+    larger_df = pd.concat([df, df.assign(Area=df["Area"] + 50.0), df.assign(Area=df["Area"] + 100.0), df.assign(Area=df["Area"] + 150.0)], ignore_index=True)
+    tuned_res = run_chronological_validation(larger_df, cutoff_year=2016, random_state=42, run_temporal_tuning=True)
+    assert len(tuned_res["temporal_tuning_summary"]) == 3
+    assert len(tuned_res["tuned_results"]) == 3
+    assert all("Crop_Year <= 2016 only" in t["tuning_scope"] for t in tuned_res["temporal_tuning_summary"])

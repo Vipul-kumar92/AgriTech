@@ -6,7 +6,9 @@
 - Processed (`ml/data/processed/cleaned_crop_yield.csv`): `a5f2180b947bbe4dec0e2c6187e45f1ad6b03e495b8f484415ca992f0c8578df`  
 **Random Split Configuration:** `train_test_split(..., test_size=0.20, random_state=42)` → **`15,525` training records**, **`3,882` holdout test records**.  
 **Preprocessing Isolation:** `ColumnTransformer` (`OneHotEncoder(handle_unknown='ignore', sparse_output=False)` on `['Crop', 'Season', 'State']`; `StandardScaler()` on `['Area', 'Annual_Rainfall', 'Fertilizer_per_Ha', 'Pesticide_per_Ha', 'Crop_Year']`) fitted solely on `X_train` inside `Pipeline`.  
-**Environment & Run Provenance:** Python `3.13.4`, Scikit-Learn `1.8.0`, XGBoost `3.4.1`, NumPy `2.4.3`, Pandas `3.0.1`, Joblib `1.5.3`; re-executed `2026-12-17T13:37:13.941118` (`ml/models/metadata.json`). Prior `2026-09-21` artifacts archived at `ml/models/archive/`.
+**Environment & Run Provenance:** Python `3.13.4`, Scikit-Learn `1.8.0`, XGBoost `3.4.1`, NumPy `2.4.3`, Pandas `3.0.1`, Joblib `1.5.3`; final pipeline run `2026-12-17T14:12:15.690880` (`ml/models/metadata.json`). Prior `2026-09-21` artifacts and the exploratory chronological JSON (`ml/models/archive/chronological_validation_exploratory_2026-12-17.json`) are archived under `ml/models/archive/`.
+
+> **Random-Split Tuning Scope:** In the 80:20 random-split experiment below, **only Random Forest Regressor** received hyperparameter optimization (`RandomizedSearchCV`, `n_iter=8`, `cv=3`). The other five algorithms were benchmarked at fixed baseline parameters and did **not** receive equivalent tuning.
 
 ---
 
@@ -44,33 +46,62 @@ All six baseline runs reproduced **identically** to 4 decimal places (`R²`, `MA
 
 ---
 
-## 3. Additional Chronological (Temporal) Validation Experiment
+## 3. Strict Chronological (Temporal) Validation Experiment
 
-Saved to `ml/models/chronological_validation.json` (generated `2026-12-17T13:37:13.913593` during `ml/training/train_and_evaluate.py`). To test genuine forward temporal generalization without future-year training contamination, two chronological splits were executed cleanly (`ColumnTransformer` fitted strictly on `Crop_Year <= cutoff_year`, preserving the random 80/20 benchmark separately):
+Saved to `ml/models/chronological_validation.json` (generated `2026-12-17T14:12:15.632400`). To guarantee **strict temporal model-selection isolation**, preprocessing (`ColumnTransformer`), baseline fitting, and `RandomizedSearchCV` (`n_iter=8, cv=3`) ran **exclusively on `Crop_Year <= cutoff_year`**; future observations (`Crop_Year > cutoff_year`) were never used during hyperparameter selection. Tuning 3-fold CV scores and future-year test evaluations are reported separately.
+
+> **Prior Exploratory Chronological Results & Protocol Note:** Neither the earlier exploratory run nor the strict temporal validation uses nested CV; strict temporal validation performs a single-level 3-fold `KFold(shuffle=True)` `RandomizedSearchCV` strictly inside `Crop_Year <= cutoff_year` followed by single-pass evaluation on future years. An earlier chronological check ([chronological_validation_exploratory_2026-12-17.json](file:///d:/AgriTech/ml/models/archive/chronological_validation_exploratory_2026-12-17.json)) reused `RF(max_depth=None, n_estimators=200)` selected on the random 80:20 training split (which contained future-year observations) and is preserved in Subsection 3C below **strictly labeled exploratory**.
 
 ### A. Split 1: Train `1997–2015` ($N=15,182$) → Test `2016–2020` ($N=4,225$)
 
-| Model Configuration | Test $R^2$ | Test MAE (t/ha) | Test RMSE (t/ha) | Test MAPE ($y > 0.05$) |
-| :--- | :---: | :---: | :---: | :---: |
-| **Extra Trees (`max_depth=20, n_estimators=100`)** | **0.8442** | **1.1392** | **4.9096** | 51.68% |
-| **RF Baseline (`max_depth=20, n_estimators=100`)** | 0.8190 | 1.2938 | 5.2917 | 62.19% |
-| **RF Tuned (`max_depth=None, n_estimators=200`)** | 0.8146 | 1.1413 | 5.3563 | **46.97%** |
-| **XGBoost (`max_depth=6, n_estimators=100`)** | 0.8066 | 1.4716 | 5.4705 | 80.38% |
-| **RF Tuned (without `Crop_Year`)** | 0.8033 | 1.1955 | 5.5177 | 46.98% |
-| **OLS Linear Regression** | 0.6456 | 2.7389 | 7.4061 | 167.45% |
+**Phase 1 — Tuning Within Training Years (`Crop_Year <= 2015` Only, 3-Fold CV):**
+- `Random Forest Regressor`: 3-fold CV $R^2 = 0.8988$ (`n_estimators=200, max_depth=None, min_samples_split=2, min_samples_leaf=1`)
+- `Extra Trees Regressor`: 3-fold CV $R^2 = 0.8987$ (`n_estimators=200, max_depth=25, min_samples_split=8, min_samples_leaf=1`)
+- `XGBoost Regressor`: 3-fold CV $R^2 = 0.9002$ (`subsample=0.8, n_estimators=200, max_depth=8, learning_rate=0.15`)
+
+**Phase 2 — Out-of-Time Evaluation (`2016–2020`, $N=4,225$):**
+
+| Model Configuration | Selection Scope | Test $R^2$ | Test MAE (t/ha) | Test RMSE (t/ha) | Test MAPE ($y > 0.05$) |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| **Extra Trees (`max_depth=20, n_estimators=100`)** | Baseline | **0.8442** | 1.1392 | **4.9096** | 51.68% |
+| **Extra Trees (Strict Temporal Tuned `<=2015`)** | Tuned on `<=2015` | 0.8395 | **1.1287** | 4.9835 | 46.64% |
+| **RF Baseline (`max_depth=20, n_estimators=100`)** | Baseline | 0.8190 | 1.2938 | 5.2917 | 62.19% |
+| **XGBoost (Strict Temporal Tuned `<=2015`)** | Tuned on `<=2015` | 0.8164 | 1.1336 | 5.3301 | **42.56%** |
+| **RF (Strict Temporal Tuned `<=2015`)** | Tuned on `<=2015` | 0.8146 | 1.1413 | 5.3563 | 46.97% |
+| **RF Baseline (`d=20`, without `Crop_Year`)** | Baseline Ablation | 0.8080 | 1.3367 | 5.4510 | 61.52% |
+| **XGBoost Baseline (`lr=0.1, d=6`)** | Baseline | 0.8066 | 1.4716 | 5.4705 | 80.38% |
+| **Gradient Boosting (`d=5, n=100`)** | Baseline | 0.8010 | 1.5697 | 5.5496 | 89.25% |
+| **Decision Tree (`max_depth=15`)** | Baseline | 0.7569 | 1.4783 | 6.1332 | 66.51% |
+| **OLS Linear Regression** | Baseline | 0.6456 | 2.7389 | 7.4061 | 167.45% |
 
 ### B. Split 2: Train `1997–2016` ($N=16,208$) → Test `2017–2020` ($N=3,199$)
 
-| Model Configuration | Test $R^2$ | Test MAE (t/ha) | Test RMSE (t/ha) | Test MAPE ($y > 0.05$) |
-| :--- | :---: | :---: | :---: | :---: |
-| **Extra Trees (`max_depth=20, n_estimators=100`)** | **0.8284** | **1.1316** | **5.3158** | **49.63%** |
-| **RF Baseline (`max_depth=20, n_estimators=100`)** | 0.8052 | 1.2412 | 5.6633 | 56.45% |
-| **XGBoost (`max_depth=6, n_estimators=100`)** | 0.7932 | 1.4605 | 5.8353 | 78.12% |
-| **RF Tuned (`max_depth=None, n_estimators=200`)** | 0.7868 | 1.1529 | 5.9254 | 56.42% |
-| **RF Tuned (without `Crop_Year`)** | 0.7728 | 1.2353 | 6.1172 | 60.33% |
-| **OLS Linear Regression** | 0.6291 | 2.7461 | 7.8155 | 157.35% |
+**Phase 1 — Tuning Within Training Years (`Crop_Year <= 2016` Only, 3-Fold CV):**
+- `Random Forest Regressor`: 3-fold CV $R^2 = 0.9061$ (`n_estimators=200, max_depth=None, min_samples_split=2, min_samples_leaf=1`)
+- `Extra Trees Regressor`: 3-fold CV $R^2 = 0.9136$ (`n_estimators=200, max_depth=None, min_samples_split=2, min_samples_leaf=1`)
+- `XGBoost Regressor`: 3-fold CV $R^2 = 0.8998$ (`subsample=0.8, n_estimators=200, max_depth=8, learning_rate=0.15`)
 
-> **Critical Research Finding:** Under strict future-year forecasting (`2017–2020`), untuned `RandomForest` (`R² = 0.8052`), `XGBoost` (`R² = 0.7932`), and `ExtraTrees` (`R² = 0.8284`) all beat the randomly tuned `max_depth=None` Random Forest (`R² = 0.7868`), whose holdout MAE also degrades from `0.8219` (random split) to `1.1529 t/ha`. Unconstrained depth tuning over random 80/20 splits overfits temporal clusters and does not uniformly dominate out-of-time predictions.
+**Phase 2 — Out-of-Time Evaluation (`2017–2020`, $N=3,199$):**
+
+| Model Configuration | Selection Scope | Test $R^2$ | Test MAE (t/ha) | Test RMSE (t/ha) | Test MAPE ($y > 0.05$) |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| **Extra Trees (Strict Temporal Tuned `<=2016`)** | Tuned on `<=2016` | **0.8313** | **0.8899** | **5.2704** | **36.19%** |
+| **Extra Trees (`max_depth=20, n_estimators=100`)** | Baseline | 0.8284 | 1.1316 | 5.3158 | 49.63% |
+| **RF Baseline (`max_depth=20, n_estimators=100`)** | Baseline | 0.8052 | 1.2412 | 5.6633 | 56.45% |
+| **XGBoost Baseline (`lr=0.1, d=6`)** | Baseline | 0.7932 | 1.4605 | 5.8353 | 78.12% |
+| **RF Baseline (`d=20`, without `Crop_Year`)** | Baseline Ablation | 0.7917 | 1.3125 | 5.8563 | 56.13% |
+| **XGBoost (Strict Temporal Tuned `<=2016`)** | Tuned on `<=2016` | 0.7879 | 1.1165 | 5.9102 | 44.12% |
+| **RF (Strict Temporal Tuned `<=2016`)** | Tuned on `<=2016` | 0.7868 | 1.1529 | 5.9254 | 56.42% |
+| **Gradient Boosting (`d=5, n=100`)** | Baseline | 0.7812 | 1.5793 | 6.0033 | 86.56% |
+| **Decision Tree (`max_depth=15`)** | Baseline | 0.7411 | 1.4512 | 6.5303 | 64.52% |
+| **OLS Linear Regression** | Baseline | 0.6291 | 2.7461 | 7.8155 | 157.35% |
+
+> **Critical Research Finding:** Under strict temporal isolation, `ExtraTreesRegressor` (both baseline `0.8442` on `2016–2020` and strictly tuned `0.8313`, `MAE = 0.8899` on `2017–2020`) outperforms both baseline and temporally tuned `RandomForestRegressor` (`0.7868` on `2017–2020`). On `2017–2020`, `RandomForestRegressor` with unconstrained `max_depth=None` performs worse in $R^2$ (`0.7868`) than its constrained `max_depth=20` baseline (`0.8052`), indicating temporal overfitting despite higher training CV scores.
+
+### C. Preserved Exploratory Chronological Run (`2017–2020`, Archived — Non-Isolated Parameter Selection)
+Preserved from [chronological_validation_exploratory_2026-12-17.json](file:///d:/AgriTech/ml/models/archive/chronological_validation_exploratory_2026-12-17.json) for historical traceability only (**exploratory**: `RF d=None, n=200` hyperparameters originated from random-split tuning containing future years, not independent temporal selection or nested CV):
+- `Random Forest Regressor (Tuned d=None, n=200)`: `R² = 0.7868`, `MAE = 1.1529`, `RMSE = 5.9254`, `MAPE (>0.05, n=3,199) = 56.42%`.
+- `Random Forest Regressor (Tuned Config, No Crop_Year)`: `R² = 0.7728`, `MAE = 1.2353`, `RMSE = 6.1172`, `MAPE (>0.05, n=3,199) = 60.33%`.
 
 ---
 

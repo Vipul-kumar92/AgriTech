@@ -22,7 +22,7 @@
   "random_state": 42,
   "training_records": 15525,
   "test_records": 3882,
-  "trained_at": "2026-12-17T13:37:13.941118",
+  "trained_at": "2026-12-17T14:12:15.690880",
   "target_variable": "Yield",
   "target_unit": "tonnes/hectare",
   "input_features": {

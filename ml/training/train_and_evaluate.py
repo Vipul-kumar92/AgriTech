@@ -149,10 +149,11 @@ def compute_feature_importance(pipeline, categorical_features=CATEGORICAL_FEATUR
     }
 
 
-def run_chronological_validation(df, cutoff_year=2016, random_state=RANDOM_STATE):
+def run_chronological_validation(df, cutoff_year=2016, random_state=RANDOM_STATE, run_temporal_tuning=True):
     """
-    Run out-of-time chronological validation using records <= cutoff_year for training
-    (fitting ColumnTransformer strictly on earlier years) and records > cutoff_year for testing.
+    Run strict out-of-time chronological validation using records <= cutoff_year for
+    preprocessing, baseline fitting, AND hyperparameter tuning, and records > cutoff_year
+    strictly for future evaluation. Never reuses parameters tuned on future-containing splits.
     """
     train_df = df[df['Crop_Year'] <= cutoff_year]
     test_df = df[df['Crop_Year'] > cutoff_year]
@@ -162,33 +163,37 @@ def run_chronological_validation(df, cutoff_year=2016, random_state=RANDOM_STATE
     X_tr, y_tr = train_df[ALL_FEATURES], train_df[TARGET]
     X_te, y_te = test_df[ALL_FEATURES], test_df[TARGET]
 
-    candidates = {
-        "Linear Regression": LinearRegression(),
-        "Decision Tree Regressor": DecisionTreeRegressor(random_state=random_state, max_depth=15),
-        "Random Forest Regressor (Baseline d=20)": RandomForestRegressor(n_estimators=100, max_depth=20, random_state=random_state, n_jobs=-1),
-        "Random Forest Regressor (Tuned d=None, n=200)": RandomForestRegressor(n_estimators=200, max_depth=None, min_samples_split=2, min_samples_leaf=1, random_state=random_state, n_jobs=-1),
-        "Gradient Boosting Regressor": GradientBoostingRegressor(n_estimators=100, max_depth=5, random_state=random_state),
-        "Extra Trees Regressor": ExtraTreesRegressor(n_estimators=100, max_depth=20, random_state=random_state, n_jobs=-1),
-        "XGBoost Regressor": xgb.XGBRegressor(n_estimators=100, max_depth=6, learning_rate=0.1, random_state=random_state, n_jobs=-1),
-    }
-
-    rows = []
-    for name, est in candidates.items():
-        pipe = Pipeline([('preprocessor', build_preprocessor()), ('regressor', est)])
-        pipe.fit(X_tr, y_tr)
-        yp = np.clip(pipe.predict(X_te), 0, None)
+    def _score_predictions(label, yp, **extra):
         eligible_mask = y_te.values > 0.05
-        rows.append({
-            "model": name,
+        row = {
+            "model": label,
             "r2": round(float(r2_score(y_te, yp)), 4),
             "mae": round(float(mean_absolute_error(y_te, yp)), 4),
             "rmse": round(float(root_mean_squared_error(y_te, yp)), 4),
             "mape_gt_0_05": round(calculate_mape(y_te.values, yp), 2),
             "mape_all": round(float(mean_absolute_percentage_error(y_te.values, yp) * 100), 2),
             "mape_eligible_count": int(np.sum(eligible_mask)),
-        })
+        }
+        row.update(extra)
+        return row
 
-    # Ablation without Crop_Year to evaluate year-feature behavior under temporal shift
+    baselines = {
+        "Linear Regression": LinearRegression(),
+        "Decision Tree Regressor": DecisionTreeRegressor(random_state=random_state, max_depth=15),
+        "Random Forest Regressor (Baseline d=20)": RandomForestRegressor(n_estimators=100, max_depth=20, random_state=random_state, n_jobs=-1),
+        "Gradient Boosting Regressor": GradientBoostingRegressor(n_estimators=100, max_depth=5, random_state=random_state),
+        "Extra Trees Regressor (Baseline d=20)": ExtraTreesRegressor(n_estimators=100, max_depth=20, random_state=random_state, n_jobs=-1),
+        "XGBoost Regressor (Baseline lr=0.1, d=6)": xgb.XGBRegressor(n_estimators=100, max_depth=6, learning_rate=0.1, random_state=random_state, n_jobs=-1),
+    }
+
+    baseline_rows = []
+    for name, est in baselines.items():
+        pipe = Pipeline([('preprocessor', build_preprocessor()), ('regressor', est)])
+        pipe.fit(X_tr, y_tr)
+        yp = np.clip(pipe.predict(X_te), 0, None)
+        baseline_rows.append(_score_predictions(name, yp, tuning_performed=False))
+
+    # Ablation without Crop_Year using fixed baseline RF hyperparameters (no leaked random-split params)
     cat_no_yr = ['Crop', 'Season', 'State']
     num_no_yr = ['Area', 'Annual_Rainfall', 'Fertilizer_per_Ha', 'Pesticide_per_Ha']
     pre_no_yr = ColumnTransformer(
@@ -200,20 +205,54 @@ def run_chronological_validation(df, cutoff_year=2016, random_state=RANDOM_STATE
     )
     pipe_no_yr = Pipeline([
         ('preprocessor', pre_no_yr),
-        ('regressor', RandomForestRegressor(n_estimators=200, max_depth=None, min_samples_split=2, min_samples_leaf=1, random_state=random_state, n_jobs=-1)),
+        ('regressor', RandomForestRegressor(n_estimators=100, max_depth=20, random_state=random_state, n_jobs=-1)),
     ])
     pipe_no_yr.fit(train_df[cat_no_yr + num_no_yr], y_tr)
     yp_no_yr = np.clip(pipe_no_yr.predict(test_df[cat_no_yr + num_no_yr]), 0, None)
-    rows.append({
-        "model": "Random Forest Regressor (Tuned Config, No Crop_Year)",
-        "r2": round(float(r2_score(y_te, yp_no_yr)), 4),
-        "mae": round(float(mean_absolute_error(y_te, yp_no_yr)), 4),
-        "rmse": round(float(root_mean_squared_error(y_te, yp_no_yr)), 4),
-        "mape_gt_0_05": round(calculate_mape(y_te.values, yp_no_yr), 2),
-        "mape_all": round(float(mean_absolute_percentage_error(y_te.values, yp_no_yr) * 100), 2),
-        "mape_eligible_count": int(np.sum(y_te.values > 0.05)),
-    })
+    baseline_rows.append(_score_predictions("Random Forest Regressor (Baseline d=20, No Crop_Year)", yp_no_yr, tuning_performed=False))
 
+    tuning_summary = []
+    tuned_rows = []
+    if run_temporal_tuning and len(train_df) >= 20:
+        inner_cv = KFold(n_splits=3, shuffle=True, random_state=random_state)
+        for cand_name in ["Random Forest Regressor", "Extra Trees Regressor", "XGBoost Regressor"]:
+            spec = select_tuning_spec(cand_name, random_state=random_state)
+            if spec is None:
+                continue
+            est, param_dist = spec
+            pipe = Pipeline([('preprocessor', build_preprocessor()), ('regressor', est)])
+            search = RandomizedSearchCV(
+                estimator=pipe,
+                param_distributions=param_dist,
+                n_iter=8,
+                cv=inner_cv,
+                scoring='r2',
+                n_jobs=1,
+                random_state=random_state,
+                verbose=0,
+            )
+            search.fit(X_tr, y_tr)
+            clean_params = {k.replace('regressor__', ''): v for k, v in search.best_params_.items()}
+            tuning_summary.append({
+                "candidate": cand_name,
+                "tuning_scope": f"Crop_Year <= {cutoff_year} only (n={len(train_df)})",
+                "cv_folds": 3,
+                "n_iter": 8,
+                "randomized_search_3fold_cv_best_score": round(float(search.best_score_), 4),
+                "selected_hyperparameters": clean_params,
+            })
+            yp_tuned = np.clip(search.best_estimator_.predict(X_te), 0, None)
+            tuned_rows.append(
+                _score_predictions(
+                    f"{cand_name} (Strict Temporal Tuned <= {cutoff_year})",
+                    yp_tuned,
+                    tuning_performed=True,
+                    selected_hyperparameters=clean_params,
+                    tuning_cv_r2_3fold=round(float(search.best_score_), 4),
+                )
+            )
+
+    all_rows = sorted(baseline_rows + tuned_rows, key=lambda r: r["r2"], reverse=True)
     return {
         "cutoff_year": int(cutoff_year),
         "train_years": f"{int(train_df['Crop_Year'].min())}-{int(train_df['Crop_Year'].max())}",
@@ -221,7 +260,11 @@ def run_chronological_validation(df, cutoff_year=2016, random_state=RANDOM_STATE
         "train_records": int(len(train_df)),
         "test_records": int(len(test_df)),
         "preprocessing_fit_scope": f"Crop_Year <= {cutoff_year} only",
-        "results": sorted(rows, key=lambda r: r["r2"], reverse=True),
+        "model_selection_isolation": f"Strict: preprocessing and RandomizedSearchCV fit solely on Crop_Year <= {cutoff_year}",
+        "temporal_tuning_summary": tuning_summary,
+        "baseline_results": sorted(baseline_rows, key=lambda r: r["r2"], reverse=True),
+        "tuned_results": sorted(tuned_rows, key=lambda r: r["r2"], reverse=True),
+        "results": all_rows,
     }
 
 def build_preprocessor():
@@ -449,11 +492,12 @@ def main():
     print(f"Serialized production pipeline saved to {model_save_path}")
 
     post_selection_cv_scores = cross_val_score(best_pipeline, X_train, y_train, cv=kfold, scoring='r2', n_jobs=1)
-    chronological_2016 = run_chronological_validation(df, cutoff_year=2016, random_state=RANDOM_STATE)
-    chronological_2015 = run_chronological_validation(df, cutoff_year=2015, random_state=RANDOM_STATE)
+    chronological_2016 = run_chronological_validation(df, cutoff_year=2016, random_state=RANDOM_STATE, run_temporal_tuning=True)
+    chronological_2015 = run_chronological_validation(df, cutoff_year=2015, random_state=RANDOM_STATE, run_temporal_tuning=True)
     chrono_payload = {
         "generated_at": datetime.now().isoformat(),
         "random_state": RANDOM_STATE,
+        "protocol_note": "Strict chronological isolation: preprocessing and RandomizedSearchCV run solely on Crop_Year <= cutoff_year; future years > cutoff_year are evaluated once per model. Prior exploratory run with random-split parameters is archived at ml/models/archive/chronological_validation_exploratory_2026-12-17.json.",
         "splits": [s for s in [chronological_2015, chronological_2016] if s is not None],
     }
     chrono_path = os.path.join(MODELS_DIR, "chronological_validation.json")
@@ -674,6 +718,8 @@ To evaluate continuous crop yield predictions in **tonnes/hectare**, five indust
 * **Post-Selection 5-Fold CV $R^2$**: **{cv_summary['post_selection_5fold_cv']['mean']:.4f} ± {cv_summary['post_selection_5fold_cv']['std']:.4f}** — *Note: {cv_summary['post_selection_5fold_cv']['note']}*
 """ if cv_summary else ""}
 ### Agronomic Decision-Support Implications
+> **Tuning Scope Note:** In the random 80:20 benchmark above, only the top baseline (`{best_name}`) received hyperparameter tuning (`RandomizedSearchCV`); the remaining five models were evaluated at fixed baseline hyperparameters without equivalent search. Separate strictly isolated chronological validation (with per-cutoff temporal tuning) is recorded in `ml/models/chronological_validation.json`.
+
 The champion model achieves an $R^2$ score over **{r2_tuned:.2f}**, explaining the overwhelming majority of variance across 54 distinct crops. Prediction errors average **{mae_tuned:.2f} tonnes/ha**, providing farmers and agricultural planners with an empirical foundation for seasonal yield forecasting.
 """
     doc_path = os.path.join(DOCS_DIR, "model-evaluation.md")

@@ -46,7 +46,7 @@ async def connect_to_mongo():
             "role": "ADMIN",
             "created_at": datetime.now(timezone.utc)
         })
-        logger.info("Default administrator account seeded (admin@agritech.com / Admin@12345)")
+        logger.info("Default administrator account seeded (admin@agritech.com)")
     elif admin_user.get("role") != "ADMIN":
         await db_instance.db.users.update_one(
             {"_id": admin_user["_id"]},
@@ -63,7 +63,7 @@ async def connect_to_mongo():
             "role": "FARMER",
             "created_at": datetime.now(timezone.utc)
         })
-        logger.info("Default demonstration farmer account seeded (farmer@agritech.com / Farmer@12345)")
+        logger.info("Default demonstration farmer account seeded (farmer@agritech.com)")
     elif farmer_user.get("role") == "USER":
         await db_instance.db.users.update_one(
             {"_id": farmer_user["_id"]},

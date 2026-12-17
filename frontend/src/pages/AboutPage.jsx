@@ -22,7 +22,7 @@ const vivaQuestions = [
   },
   {
     q: 'What is the primary target variable and its exact unit?',
-    a: 'The target variable is Yield in Tonnes per Hectare (tonnes/ha) from the DES-MoAFW state agricultural dataset (54 non-coconut crops; note that upstream state-level Yield figures can differ from summed Production / Area ratios due to district-level aggregation).'
+    a: 'The target variable is Yield in Tonnes per Hectare (tonnes/ha) from the pre-aggregated DES-MoAFW state dataset (54 non-coconut crops; upstream state-level Yield figures can differ from summed Production / Area ratios, and the exact upstream aggregation formula is not stored locally).'
   },
   {
     q: 'What dataset was used and what is its provenance?',

@@ -178,7 +178,7 @@ const LandingPage = () => {
               <span className="text-4xl font-extrabold text-emerald-200/60 absolute top-4 right-4">03</span>
               <h4 className="text-base font-bold text-slate-900 mb-2">{t('landing_step3_title', 'Random Forest Regression')}</h4>
               <p className="text-xs text-slate-700 leading-relaxed">
-                {t('landing_step3_desc', 'Hyperparameter-optimized ensemble model generates an authentic yield prediction in tonnes/ha with empirical interval bounds.')}
+                {t('landing_step3_desc', 'Hyperparameter-optimized ensemble model generates a yield prediction in tonnes/ha with an indicative heuristic uncertainty range (uncalibrated).')}
               </p>
             </div>
 

@@ -5,10 +5,10 @@ All benchmark experiments were reproduced on:
 - **OS & CPU:** Windows 11 (`AMD64 Family 25 Model 80 Stepping 0`)
 - **Python:** `3.13.4`
 - **ML Packages:** `scikit-learn==1.8.0`, `xgboost==3.4.1`, `numpy==2.4.3`, `pandas==3.0.1`, `joblib==1.5.3` (`ml/requirements.txt`)
-- **Dataset SHA-256 Checksums (`2026-12-17T13:37:13`):**
+- **Dataset SHA-256 Checksums (`2026-12-17T14:12:15`):**
   - `ml/data/raw/crop_yield.csv`: `ab9bc356b1f8107d490376cec24450a0e2906322ad25788ab22fb32537ab1f8f`
   - `ml/data/processed/cleaned_crop_yield.csv`: `a5f2180b947bbe4dec0e2c6187e45f1ad6b03e495b8f484415ca992f0c8578df`
-- **Archived Historical Baseline (`2026-09-21`):** Preserved at `ml/models/archive/metadata_2026-09-21_v1.0.json` and `ml/models/archive/model_comparison_2026-09-21.csv`.
+- **Archived Historical Artifacts:** Preserved at `ml/models/archive/metadata_2026-09-21_v1.0.json`, `ml/models/archive/model_comparison_2026-09-21.csv`, and `ml/models/archive/chronological_validation_exploratory_2026-12-17.json`.
 - **Frontend Node Packages:** `react@^18.3.1`, `react-dom@^18.3.1`, `react-router-dom@^6.23.1`, `vite@^5.2.11`, `vitest@^2.1.9` (`frontend/package.json`)
 
 ---

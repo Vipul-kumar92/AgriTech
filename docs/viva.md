@@ -46,7 +46,7 @@ This document contains 25 questions and answers designed to prepare engineering 
 **Answer**: Mean Absolute Error (MAE), Mean Squared Error (MSE), Root Mean Squared Error (RMSE), Coefficient of Determination ($R^2$), and Mean Absolute Percentage Error (MAPE).
 
 ### Q11: Why is Random Forest the best model on the random split?
-**Answer**: On the 80/20 random split, Tuned Random Forest achieved the strongest test metrics: $R^2 = 0.8147$, $\text{MAE} = 0.8219\text{ tonnes/ha}$, 5-fold CV $R^2 = 0.9054 \pm 0.0345$ (baseline 5-fold CV $0.9044 \pm 0.0334$). As documented in limitations, however, chronological testing on future years (`2017–2020`) shifts stability toward regularized Extra Trees ($R^2 = 0.8284$).
+**Answer**: On the 80/20 random split, Tuned Random Forest achieved the strongest test metrics: $R^2 = 0.8147$, $\text{MAE} = 0.8219\text{ tonnes/ha}$, post-selection 5-fold CV $R^2 = 0.9054 \pm 0.0345$ (note: post-selection CV may be optimistically biased; baseline 5-fold CV $0.9044 \pm 0.0334$). However, under strict chronological validation (`Train 1997–2016`, `Test 2017–2020`), stability shifts to `ExtraTreesRegressor` ($R^2 = 0.8313$, $\text{MAE} = 0.8899\text{ tonnes/ha}$ strictly tuned; $0.8284$ baseline vs. Tuned RF $0.7868$).
 
 ### Q12: Why should you NEVER claim "Accuracy = 95%" for regression?
 **Answer**: "Accuracy" is mathematically defined for classification as $(\text{TP} + \text{TN}) / \text{Total}$. For continuous regression, predictions rarely equal ground truth to infinite decimals. The correct terminology is $R^2$ score ($0.81$) or MAE ($0.82\text{ t/ha}$).

@@ -46,10 +46,10 @@
 ---
 
 ## 3. What Could Not Be Verified (Or Was Blocked by Environment)
-1. **Upstream DES-MoAFW District-Level Raw Audit:** Raw district files before third-party state aggregation (`Aswins10/Agricultural-Crop-Yield-in-Indian-States-Dataset`) are not present in this repo; therefore, the exact district averaging vs summation rule explaining why `7,093` rows differ between `Yield` and `Production / Area` cannot be reconstructed locally.
+1. **Upstream DES-MoAFW Aggregation Script & Pre-Compiled Source Files:** `ml/data/raw/crop_yield.csv` and `ml/data/processed/cleaned_crop_yield.csv` are available locally, whereas prior upstream source files and external aggregation scripts from `Aswins10/Agricultural-Crop-Yield-in-Indian-States-Dataset` are **unavailable**. Consequently, the exact upstream rule explaining why `7,093` rows diverge between `Yield` and `Production / Area` cannot be reconstructed from this repository.
 2. **Live Open-Meteo External HTTPS Weather Fetching Inside Sandbox:** Standard sandbox blocks external network I/O; live Open-Meteo responses depend on internet connectivity and fall back to IMD benchmarks when unreachable.
 3. **Production Load / Latency Benchmarking:** Concurrent throughput and p95 latency under load were not formally load-tested (`locust`/`k6` benchmarks do not exist in the repository).
-4. **Preserved `2026-09-21` Baseline vs. Re-Executed Artifacts:** Historical `metadata.json` (`2026-09-21`) and `model_comparison.csv` were archived to `ml/models/archive/`; `ml/training/train_and_evaluate.py` was cleanly re-executed on `2026-12-17T13:37:13`, confirming exact metric reproduction alongside integrated CV separation, SHA-256 checksums, and `ml/models/chronological_validation.json`.
+4. **Preserved `2026-09-21` Baseline vs. Final Strict Re-Execution Artifacts:** Historical `metadata.json` (`2026-09-21`), `model_comparison.csv` (`2026-09-21`), and the exploratory chronological JSON (`chronological_validation_exploratory_2026-12-17.json`) were archived under `ml/models/archive/`. The final clean execution (`2026-12-17T14:12:15.690880`) reproduced the random 80:20 benchmark identically while running strictly isolated temporal tuning inside `ml/models/chronological_validation.json` (`2026-12-17T14:12:15.632400`).
 
 ---
 
@@ -60,51 +60,55 @@
 | **Tuned RF Holdout (`n=3,882`)** | $R^2=0.8147$, $\text{MAE}=0.8219$, $\text{RMSE}=4.8010$ | **$R^2=0.8147$, $\text{MAE}=0.8219$, $\text{RMSE}=4.8010$** (`Train R²=0.9878`) | **Exact Match** (overfitting gap noted) |
 | **Tuned RF MAPE** | `33.76%` *(threshold unreported)* | **`33.76%`** (`y > 0.05`, $n=3,876$); **`36.69%`** (unfiltered $n=3,882$) | **Verified + Qualified** |
 | **Champion 5-Fold CV $R^2$** | `0.9044 ± 0.0334` *(actually baseline RF)* | **`0.9054 ± 0.0345`** (tuned RF 5-fold CV); `0.9080` (`RandomizedSearchCV` 3-fold) | **Clarified** |
-| **Chronological (`Train <= 2016 -> 2017–2020`)** | *Not previously tested* | **Tuned RF `0.7868`**, **Baseline RF `0.8052`**, **XGBoost `0.7932`**, **Extra Trees `0.8284`** | **New Finding** |
+| **Exploratory Chronological Check (`2017–2020`, Archived)** | *Non-isolated RF params (`d=None, n=200`) from random split* | **`RF d=None, n=200`: `0.7868`** (`MAE=1.1529`); `RF No-Year`: `0.7728` | **Exploratory Only** *(archived `chronological_validation_exploratory_2026-12-17.json`)* |
+| **Strict Chronological Validation (`Train <= 2016 -> 2017–2020`)** | *Separate strictly isolated tuning (`Crop_Year <= 2016` only)* | **Extra Trees Strict Tuned `0.8313` (`MAE=0.8899`)**, **Extra Trees Baseline `0.8284`**, **RF Baseline `0.8052`**, **XGBoost Strict Tuned `0.7879`**, **RF Strict Tuned `0.7868`** | **Strict Temporal Experiment** *(neither run is nested CV)* |
 | **Feature Importance (Top Drivers)** | MDI: `Crop 66.77%`, `State 14.83%`, `Area 8.84%`, `Rain 4.10%` | MDI verified exact; **Permutation $R^2$ drop**: `Crop 76.20%`, `State 10.07%`, `Area 8.62%`, `Rain 1.98%`, **`Season 1.72%`** | **Verified + Supplemented** |
 
 ---
 
 ## 5. Remaining Research Limitations
-1. Upstream `Yield` target differs from `Production / Area` by `> 0.1` in `7,093` rows (`36.55%`).
-2. Only `RandomForestRegressor` received hyperparameter tuning (`RandomizedSearchCV`), leaving `ExtraTrees` and `XGBoost` untuned despite `ExtraTrees` outperforming Tuned RF on both chronological splits (`0.8442` and `0.8284`).
-3. High train-to-test $R^2$ gap (`0.9878` vs `0.8147`) from `max_depth=None, min_samples_leaf=1`.
-4. Annual rainfall granularity and absence of soil chemistry features (N/P/K/pH/OC) in the ML dataset.
-5. Heuristic `prediction_interval` is not statistically calibrated; financial/PMFBY/SHC/Crop Doctor helpers are static rules.
+1. **Unreconstructible Upstream `Yield` Discrepancy:** Upstream `Yield` diverges from `Production / Area` by `> 0.1` in `7,093` rows (`36.55%`); pre-compiled external source tables/scripts are unavailable locally.
+2. **Asymmetric Random-Split Optimization:** In the primary random 80:20 benchmark, **only `RandomForestRegressor`** received `RandomizedSearchCV` tuning while five peer algorithms ran at baseline settings. Separate strictly isolated temporal tuning shows `ExtraTreesRegressor` outperforming `RandomForestRegressor` on `2017–2020` (`R² = 0.8313`, `MAE = 0.8899` vs. `0.7868`, `MAE = 1.1529`).
+3. **Tree Overfitting Gap:** Unconstrained depth tuning (`max_depth=None, min_samples_leaf=1`) produces a high train-to-test $R^2$ gap on random splits (`0.9878` vs. `0.8147`) and degrades out-of-time $R^2$ on `2017–2020` relative to constrained `max_depth=20` RF (`0.7868` vs. `0.8052`).
+4. **Feature & Granularity Gaps:** The ML dataset omits soil chemistry (`N, P, K, pH, OC`), irrigation fraction, cultivar variety, and intra-seasonal/sub-state weather distribution (using annual rainfall totals at state level).
+5. **Uncalibrated Uncertainty & Heuristic Agronomy Modules:** `prediction_interval` uses an uncalibrated RMSE heuristic (`heuristic_uncalibrated`), and Soil Health Card / PMFBY / KCC / Crop Doctor logic consists of deterministic rule engines rather than field-trial-validated statistical models.
+6. **Operational & UI Coverage Gaps:** No formal concurrency/latency benchmark (`locust`/`k6`) has been run; `FeatureImportancePage.jsx` descriptive subtitles remain static when feature importance is unavailable (`features: []`).
 
 ---
 
-## 6. Tests Executed & Outcomes (After Final Edits)
+## 6. Tests Executed & Outcomes (`2026-12-17`)
 
 | Test Suite | Command | Environment | Result |
 | :--- | :--- | :--- | :--- |
-| **ML, Security & Audit Unit Suite** | `python -m pytest tests/test_ml_pipeline.py tests/test_security_and_config.py tests/test_audit_fixes.py -v` | Sandboxed (`BypassSandbox=false`) | **18 PASSED, 0 FAILED** |
-| **Full FastAPI + MongoDB Integration Suite** | `python -m pytest backend/tests/test_api.py -v` | Host MongoDB (`BypassSandbox=true`; timed out in offline sandbox) | **16 PASSED, 0 FAILED** |
-| **Frontend Vitest Unit Suite** | `cd frontend && npm test` | Sandboxed | **3 Files / 7 Tests PASSED** |
-| **Frontend Production Bundle** | `cd frontend && npm run build` | Sandboxed | **BUILT cleanly (`13.58s`, pass-1 baseline)** |
+| **ML, Security & Audit Unit Suite** | `python -m pytest tests/test_ml_pipeline.py tests/test_security_and_config.py tests/test_audit_fixes.py -v` | Sandboxed (`BypassSandbox=false`) | **18 PASSED, 0 FAILED (`44.01s`)** |
+| **FastAPI Integration Suite (Offline Sandbox)** | `python -m pytest backend/tests/test_api.py -v` | Offline sandbox (`BypassSandbox=false`, no MongoDB) | **0 PASSED, 16 FAILED — `ServerSelectionTimeoutError` (`65.79s`)** |
+| **Full FastAPI + MongoDB Integration Suite** | `python -m pytest backend/tests/test_api.py -v` | Host MongoDB (`BypassSandbox=true`) | **16 PASSED, 0 FAILED (`10.61s`)** |
+| **Frontend Vitest Unit Suite** | `cd frontend; npm test` (`vitest run`) | Sandboxed (`BypassSandbox=false`) | **3 Files / 7 Tests PASSED (`5.56s`)** |
+| **Frontend Production Bundle** | `cd frontend; npm run build` (`vite build`) | Sandboxed (`BypassSandbox=false`) | **PASSED (`2,391` modules, `11.89s`)** |
 
 ---
 
 ## 7. Files Created & Modified
-- **Created (11+ artifacts):** `docs/RESEARCH_AUDIT_REPORT.md`, `docs/VERIFIED_EXPERIMENT_RESULTS.md`, `docs/DATASET_PROVENANCE.md`, `docs/METHODOLOGY.md`, `docs/REPRODUCIBILITY.md`, `docs/IMPLEMENTATION_DETAILS.md`, `docs/LIMITATIONS_AND_FUTURE_WORK.md`, `docs/CHANGELOG_RESEARCH.md`, `docs/FINAL_RESEARCH_READINESS_REPORT.md`, `tests/test_audit_fixes.py`, `ml/models/chronological_validation.json`, plus `ml/models/archive/` historical snapshots (`metadata_2026-09-21_v1.0.json`, `model_comparison_2026-09-21.csv`).
-- **Modified (22 files):** `ml/training/train_and_evaluate.py`, `train_model.py`, `ml/models/metadata.json`, `ml/models/model_comparison.csv`, `ml/models/crop_yield_model_v1.0.joblib`, `backend/app/routes/admin.py`, `backend/app/routes/analytics.py`, `backend/app/routes/models_info.py`, `backend/app/main.py`, `backend/app/schemas/prediction.py`, `backend/app/services/prediction_service.py`, `backend/app/services/simulation_service.py`, `frontend/src/pages/PredictionResultPage.jsx`, `frontend/src/pages/ModelPerformancePage.jsx`, `frontend/src/pages/AboutPage.jsx`, `README.md`, `PROJECT_PLAN.md`, `TESTING.md`, `docs/api.md`, `docs/architecture.md`, `docs/database.md`, `docs/dataset.md`, `docs/model-evaluation.md`, `docs/ml-pipeline.md`, `docs/viva.md`.
+- **Created (12 artifacts):** `docs/RESEARCH_AUDIT_REPORT.md`, `docs/VERIFIED_EXPERIMENT_RESULTS.md`, `docs/DATASET_PROVENANCE.md`, `docs/METHODOLOGY.md`, `docs/REPRODUCIBILITY.md`, `docs/IMPLEMENTATION_DETAILS.md`, `docs/LIMITATIONS_AND_FUTURE_WORK.md`, `docs/CHANGELOG_RESEARCH.md`, `docs/FINAL_RESEARCH_READINESS_REPORT.md`, `tests/test_audit_fixes.py`, `ml/models/chronological_validation.json`, plus `ml/models/archive/` historical snapshots (`metadata_2026-09-21_v1.0.json`, `model_comparison_2026-09-21.csv`, `chronological_validation_exploratory_2026-12-17.json`).
+- **Modified (27 files):** `ml/training/train_and_evaluate.py`, `train_model.py`, `ml/models/metadata.json`, `ml/models/model_comparison.csv`, `ml/models/crop_yield_model_v1.0.joblib`, `backend/app/database.py`, `backend/app/routes/admin.py`, `backend/app/routes/analytics.py`, `backend/app/routes/models_info.py`, `backend/app/main.py`, `backend/app/schemas/prediction.py`, `backend/app/services/prediction_service.py`, `backend/app/services/simulation_service.py`, `frontend/src/context/LanguageContext.jsx`, `frontend/src/pages/PredictionResultPage.jsx`, `frontend/src/pages/ModelPerformancePage.jsx`, `frontend/src/pages/AboutPage.jsx`, `frontend/src/pages/LandingPage.jsx`, `README.md`, `PROJECT_PLAN.md`, `TESTING.md`, `docs/api.md`, `docs/architecture.md`, `docs/database.md`, `docs/dataset.md`, `docs/model-evaluation.md`, `docs/ml-pipeline.md`, `docs/viva.md`, `docs/LIMITATIONS_AND_FUTURE_WORK.md`.
 
 ---
 
 ## 8. Is the Project Reproducible?
-**Yes — with verified seed determinism (`random_state=42`).** Rerunning the pipeline under the documented Python `3.13.4` / Scikit-Learn `1.8.0` / XGBoost `3.4.1` environment reproduced all 6 baseline benchmarks and the tuned champion metrics (`0.8147` $R^2$, `0.8219` MAE) identically. Exact runtime reproducibility requires executing `ml/training/train_and_evaluate.py` rather than the emergency `train_model.py` fallback.
+**Yes — with verified seed determinism (`random_state=42`).** Rerunning `python ml/training/train_and_evaluate.py` under Python `3.13.4` / Scikit-Learn `1.8.0` / XGBoost `3.4.1` reproduced all 6 random-split baseline benchmarks and tuned Random Forest metrics (`0.8147` $R^2$, `0.8219` MAE) identically, alongside strictly isolated chronological tuning. Exact runtime reproducibility requires executing `ml/training/train_and_evaluate.py` rather than the emergency `train_model.py` fallback.
 
 ---
 
-## 9. Is It Ready for Research-Paper Drafting?
-**Yes — provided the manuscript accurately incorporates the verified caveats documented here** (especially the random vs. chronological split findings, the asymmetric tuning scope, the upstream `Yield` vs `Production / Area` aggregation behavior, and the non-calibrated nature of the deployed uncertainty band). Existing standalone `.docx` drafts in the repo root (`IEEE_Research_Paper_Final_Publish*.docx`) were left untouched for manual review and alignment with these finalized `docs/` reports.
+## 9. Readiness Assessment: Paper Drafting vs. Journal Acceptance
+- **Ready for Research-Paper Drafting:** **Yes.** All codebase mechanics, dataset bounds, split isolation rules, random vs. strict temporal benchmarks, feature-attribution methods, and software tests are now verified, traceable, and free of known fabricated fallbacks.
+- **Ready to Guarantee Peer-Reviewed Journal Acceptance:** **No — additional research rigor or explicit scoping is required first.** Specifically, peer reviewers for selective journals will examine (1) the asymmetric tuning in the random 80:20 benchmark (where only Random Forest was tuned despite `ExtraTrees` outperforming it chronologically when tuned fairly), (2) the unreconciled `36.55%` `Yield` vs. `Production / Area` discrepancy in the third-party dataset, (3) state-level annual data without soil chemistry or sub-seasonal weather features, and (4) the lack of calibrated conformal/quantile prediction intervals in the deployed API. Existing standalone `.docx` drafts in the repo root (`IEEE_Research_Paper_Final_Publish*.docx`) remain untouched for manual alignment with these verified reports.
 
 ---
 
 ## 10. Claims That MUST NOT Be Made in the Research Paper
-1. **DO NOT claim** that `Yield = Production / Area` holds across all `19,407` rows (`7,093` rows diverge by `> 0.1` in the upstream dataset).
-2. **DO NOT claim** that Tuned Random Forest outperforms all models under chronological future-year forecasting (`ExtraTreesRegressor` achieves `0.8284` vs Tuned RF `0.7868` on `2017–2020`).
-3. **DO NOT claim** symmetric tuning or fair optimal comparison across all 6 algorithms (`RandomizedSearchCV` tuned Random Forest only).
+1. **DO NOT claim** that `Yield = Production / Area` holds across all `19,407` rows (`7,093` rows diverge by `> 0.1` in the upstream dataset, and the upstream aggregation formula is unavailable locally).
+2. **DO NOT claim** that Tuned Random Forest outperforms all models under chronological future-year forecasting (`ExtraTreesRegressor` achieves `0.8313` strictly tuned / `0.8284` baseline vs. Tuned RF `0.7868` on `2017–2020`).
+3. **DO NOT claim** symmetric tuning or fair optimal comparison across all 6 algorithms in the random 80:20 experiment (`RandomizedSearchCV` tuned Random Forest only).
 4. **DO NOT claim** that `prediction_interval` in the deployed API is a statistically calibrated 80% confidence/prediction interval (it is an uncalibrated RMSE-scaled heuristic).
 5. **DO NOT claim** causal agronomic effects from Gini MDI or Permutation Importance scores (they reflect statistical predictive reliance only).
 6. **DO NOT claim** `< 15ms` inference latency or load-test performance (unmeasured).

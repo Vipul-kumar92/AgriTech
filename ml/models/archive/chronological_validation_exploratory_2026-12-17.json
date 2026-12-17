@@ -1,0 +1,170 @@
+{
+  "generated_at": "2026-12-17T13:37:13.913593",
+  "random_state": 42,
+  "splits": [
+    {
+      "cutoff_year": 2015,
+      "train_years": "1997-2015",
+      "test_years": "2016-2020",
+      "train_records": 15182,
+      "test_records": 4225,
+      "preprocessing_fit_scope": "Crop_Year <= 2015 only",
+      "results": [
+        {
+          "model": "Extra Trees Regressor",
+          "r2": 0.8442,
+          "mae": 1.1392,
+          "rmse": 4.9096,
+          "mape_gt_0_05": 51.68,
+          "mape_all": 52.71,
+          "mape_eligible_count": 4224
+        },
+        {
+          "model": "Random Forest Regressor (Baseline d=20)",
+          "r2": 0.819,
+          "mae": 1.2938,
+          "rmse": 5.2917,
+          "mape_gt_0_05": 62.19,
+          "mape_all": 63.22,
+          "mape_eligible_count": 4224
+        },
+        {
+          "model": "Random Forest Regressor (Tuned d=None, n=200)",
+          "r2": 0.8146,
+          "mae": 1.1413,
+          "rmse": 5.3563,
+          "mape_gt_0_05": 46.97,
+          "mape_all": 47.44,
+          "mape_eligible_count": 4224
+        },
+        {
+          "model": "XGBoost Regressor",
+          "r2": 0.8066,
+          "mae": 1.4716,
+          "rmse": 5.4705,
+          "mape_gt_0_05": 80.38,
+          "mape_all": 82.03,
+          "mape_eligible_count": 4224
+        },
+        {
+          "model": "Random Forest Regressor (Tuned Config, No Crop_Year)",
+          "r2": 0.8033,
+          "mae": 1.1955,
+          "rmse": 5.5177,
+          "mape_gt_0_05": 46.98,
+          "mape_all": 47.46,
+          "mape_eligible_count": 4224
+        },
+        {
+          "model": "Gradient Boosting Regressor",
+          "r2": 0.801,
+          "mae": 1.5697,
+          "rmse": 5.5496,
+          "mape_gt_0_05": 89.25,
+          "mape_all": 90.97,
+          "mape_eligible_count": 4224
+        },
+        {
+          "model": "Decision Tree Regressor",
+          "r2": 0.7569,
+          "mae": 1.4783,
+          "rmse": 6.1332,
+          "mape_gt_0_05": 66.51,
+          "mape_all": 67.69,
+          "mape_eligible_count": 4224
+        },
+        {
+          "model": "Linear Regression",
+          "r2": 0.6456,
+          "mae": 2.7389,
+          "rmse": 7.4061,
+          "mape_gt_0_05": 167.45,
+          "mape_all": 170.86,
+          "mape_eligible_count": 4224
+        }
+      ]
+    },
+    {
+      "cutoff_year": 2016,
+      "train_years": "1997-2016",
+      "test_years": "2017-2020",
+      "train_records": 16208,
+      "test_records": 3199,
+      "preprocessing_fit_scope": "Crop_Year <= 2016 only",
+      "results": [
+        {
+          "model": "Extra Trees Regressor",
+          "r2": 0.8284,
+          "mae": 1.1316,
+          "rmse": 5.3158,
+          "mape_gt_0_05": 49.63,
+          "mape_all": 49.63,
+          "mape_eligible_count": 3199
+        },
+        {
+          "model": "Random Forest Regressor (Baseline d=20)",
+          "r2": 0.8052,
+          "mae": 1.2412,
+          "rmse": 5.6633,
+          "mape_gt_0_05": 56.45,
+          "mape_all": 56.45,
+          "mape_eligible_count": 3199
+        },
+        {
+          "model": "XGBoost Regressor",
+          "r2": 0.7932,
+          "mae": 1.4605,
+          "rmse": 5.8353,
+          "mape_gt_0_05": 78.12,
+          "mape_all": 78.12,
+          "mape_eligible_count": 3199
+        },
+        {
+          "model": "Random Forest Regressor (Tuned d=None, n=200)",
+          "r2": 0.7868,
+          "mae": 1.1529,
+          "rmse": 5.9254,
+          "mape_gt_0_05": 56.42,
+          "mape_all": 56.42,
+          "mape_eligible_count": 3199
+        },
+        {
+          "model": "Gradient Boosting Regressor",
+          "r2": 0.7812,
+          "mae": 1.5793,
+          "rmse": 6.0033,
+          "mape_gt_0_05": 86.56,
+          "mape_all": 86.56,
+          "mape_eligible_count": 3199
+        },
+        {
+          "model": "Random Forest Regressor (Tuned Config, No Crop_Year)",
+          "r2": 0.7728,
+          "mae": 1.2353,
+          "rmse": 6.1172,
+          "mape_gt_0_05": 60.33,
+          "mape_all": 60.33,
+          "mape_eligible_count": 3199
+        },
+        {
+          "model": "Decision Tree Regressor",
+          "r2": 0.7411,
+          "mae": 1.4512,
+          "rmse": 6.5303,
+          "mape_gt_0_05": 64.52,
+          "mape_all": 64.52,
+          "mape_eligible_count": 3199
+        },
+        {
+          "model": "Linear Regression",
+          "r2": 0.6291,
+          "mae": 2.7461,
+          "rmse": 7.8155,
+          "mape_gt_0_05": 157.35,
+          "mape_all": 157.35,
+          "mape_eligible_count": 3199
+        }
+      ]
+    }
+  ]
+}

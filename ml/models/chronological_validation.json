@@ -1,6 +1,7 @@
 {
-  "generated_at": "2026-12-17T13:37:13.913593",
+  "generated_at": "2026-12-17T14:12:15.632400",
   "random_state": 42,
+  "protocol_note": "Strict chronological isolation: preprocessing and RandomizedSearchCV run solely on Crop_Year <= cutoff_year; future years > cutoff_year are evaluated once per model. Prior exploratory run with random-split parameters is archived at ml/models/archive/chronological_validation_exploratory_2026-12-17.json.",
   "splits": [
     {
       "cutoff_year": 2015,
@@ -9,15 +10,58 @@
       "train_records": 15182,
       "test_records": 4225,
       "preprocessing_fit_scope": "Crop_Year <= 2015 only",
-      "results": [
+      "model_selection_isolation": "Strict: preprocessing and RandomizedSearchCV fit solely on Crop_Year <= 2015",
+      "temporal_tuning_summary": [
         {
-          "model": "Extra Trees Regressor",
+          "candidate": "Random Forest Regressor",
+          "tuning_scope": "Crop_Year <= 2015 only (n=15182)",
+          "cv_folds": 3,
+          "n_iter": 8,
+          "randomized_search_3fold_cv_best_score": 0.8988,
+          "selected_hyperparameters": {
+            "n_estimators": 200,
+            "min_samples_split": 2,
+            "min_samples_leaf": 1,
+            "max_depth": null
+          }
+        },
+        {
+          "candidate": "Extra Trees Regressor",
+          "tuning_scope": "Crop_Year <= 2015 only (n=15182)",
+          "cv_folds": 3,
+          "n_iter": 8,
+          "randomized_search_3fold_cv_best_score": 0.8987,
+          "selected_hyperparameters": {
+            "n_estimators": 200,
+            "min_samples_split": 8,
+            "min_samples_leaf": 1,
+            "max_depth": 25
+          }
+        },
+        {
+          "candidate": "XGBoost Regressor",
+          "tuning_scope": "Crop_Year <= 2015 only (n=15182)",
+          "cv_folds": 3,
+          "n_iter": 8,
+          "randomized_search_3fold_cv_best_score": 0.9002,
+          "selected_hyperparameters": {
+            "subsample": 0.8,
+            "n_estimators": 200,
+            "max_depth": 8,
+            "learning_rate": 0.15
+          }
+        }
+      ],
+      "baseline_results": [
+        {
+          "model": "Extra Trees Regressor (Baseline d=20)",
           "r2": 0.8442,
           "mae": 1.1392,
           "rmse": 4.9096,
           "mape_gt_0_05": 51.68,
           "mape_all": 52.71,
-          "mape_eligible_count": 4224
+          "mape_eligible_count": 4224,
+          "tuning_performed": false
         },
         {
           "model": "Random Forest Regressor (Baseline d=20)",
@@ -26,34 +70,28 @@
           "rmse": 5.2917,
           "mape_gt_0_05": 62.19,
           "mape_all": 63.22,
-          "mape_eligible_count": 4224
+          "mape_eligible_count": 4224,
+          "tuning_performed": false
         },
         {
-          "model": "Random Forest Regressor (Tuned d=None, n=200)",
-          "r2": 0.8146,
-          "mae": 1.1413,
-          "rmse": 5.3563,
-          "mape_gt_0_05": 46.97,
-          "mape_all": 47.44,
-          "mape_eligible_count": 4224
+          "model": "Random Forest Regressor (Baseline d=20, No Crop_Year)",
+          "r2": 0.808,
+          "mae": 1.3367,
+          "rmse": 5.451,
+          "mape_gt_0_05": 61.52,
+          "mape_all": 62.54,
+          "mape_eligible_count": 4224,
+          "tuning_performed": false
         },
         {
-          "model": "XGBoost Regressor",
+          "model": "XGBoost Regressor (Baseline lr=0.1, d=6)",
           "r2": 0.8066,
           "mae": 1.4716,
           "rmse": 5.4705,
           "mape_gt_0_05": 80.38,
           "mape_all": 82.03,
-          "mape_eligible_count": 4224
-        },
-        {
-          "model": "Random Forest Regressor (Tuned Config, No Crop_Year)",
-          "r2": 0.8033,
-          "mae": 1.1955,
-          "rmse": 5.5177,
-          "mape_gt_0_05": 46.98,
-          "mape_all": 47.46,
-          "mape_eligible_count": 4224
+          "mape_eligible_count": 4224,
+          "tuning_performed": false
         },
         {
           "model": "Gradient Boosting Regressor",
@@ -62,7 +100,8 @@
           "rmse": 5.5496,
           "mape_gt_0_05": 89.25,
           "mape_all": 90.97,
-          "mape_eligible_count": 4224
+          "mape_eligible_count": 4224,
+          "tuning_performed": false
         },
         {
           "model": "Decision Tree Regressor",
@@ -71,7 +110,8 @@
           "rmse": 6.1332,
           "mape_gt_0_05": 66.51,
           "mape_all": 67.69,
-          "mape_eligible_count": 4224
+          "mape_eligible_count": 4224,
+          "tuning_performed": false
         },
         {
           "model": "Linear Regression",
@@ -80,7 +120,184 @@
           "rmse": 7.4061,
           "mape_gt_0_05": 167.45,
           "mape_all": 170.86,
-          "mape_eligible_count": 4224
+          "mape_eligible_count": 4224,
+          "tuning_performed": false
+        }
+      ],
+      "tuned_results": [
+        {
+          "model": "Extra Trees Regressor (Strict Temporal Tuned <= 2015)",
+          "r2": 0.8395,
+          "mae": 1.1287,
+          "rmse": 4.9835,
+          "mape_gt_0_05": 46.64,
+          "mape_all": 47.55,
+          "mape_eligible_count": 4224,
+          "tuning_performed": true,
+          "selected_hyperparameters": {
+            "n_estimators": 200,
+            "min_samples_split": 8,
+            "min_samples_leaf": 1,
+            "max_depth": 25
+          },
+          "tuning_cv_r2_3fold": 0.8987
+        },
+        {
+          "model": "XGBoost Regressor (Strict Temporal Tuned <= 2015)",
+          "r2": 0.8164,
+          "mae": 1.1336,
+          "rmse": 5.3301,
+          "mape_gt_0_05": 42.56,
+          "mape_all": 43.22,
+          "mape_eligible_count": 4224,
+          "tuning_performed": true,
+          "selected_hyperparameters": {
+            "subsample": 0.8,
+            "n_estimators": 200,
+            "max_depth": 8,
+            "learning_rate": 0.15
+          },
+          "tuning_cv_r2_3fold": 0.9002
+        },
+        {
+          "model": "Random Forest Regressor (Strict Temporal Tuned <= 2015)",
+          "r2": 0.8146,
+          "mae": 1.1413,
+          "rmse": 5.3563,
+          "mape_gt_0_05": 46.97,
+          "mape_all": 47.44,
+          "mape_eligible_count": 4224,
+          "tuning_performed": true,
+          "selected_hyperparameters": {
+            "n_estimators": 200,
+            "min_samples_split": 2,
+            "min_samples_leaf": 1,
+            "max_depth": null
+          },
+          "tuning_cv_r2_3fold": 0.8988
+        }
+      ],
+      "results": [
+        {
+          "model": "Extra Trees Regressor (Baseline d=20)",
+          "r2": 0.8442,
+          "mae": 1.1392,
+          "rmse": 4.9096,
+          "mape_gt_0_05": 51.68,
+          "mape_all": 52.71,
+          "mape_eligible_count": 4224,
+          "tuning_performed": false
+        },
+        {
+          "model": "Extra Trees Regressor (Strict Temporal Tuned <= 2015)",
+          "r2": 0.8395,
+          "mae": 1.1287,
+          "rmse": 4.9835,
+          "mape_gt_0_05": 46.64,
+          "mape_all": 47.55,
+          "mape_eligible_count": 4224,
+          "tuning_performed": true,
+          "selected_hyperparameters": {
+            "n_estimators": 200,
+            "min_samples_split": 8,
+            "min_samples_leaf": 1,
+            "max_depth": 25
+          },
+          "tuning_cv_r2_3fold": 0.8987
+        },
+        {
+          "model": "Random Forest Regressor (Baseline d=20)",
+          "r2": 0.819,
+          "mae": 1.2938,
+          "rmse": 5.2917,
+          "mape_gt_0_05": 62.19,
+          "mape_all": 63.22,
+          "mape_eligible_count": 4224,
+          "tuning_performed": false
+        },
+        {
+          "model": "XGBoost Regressor (Strict Temporal Tuned <= 2015)",
+          "r2": 0.8164,
+          "mae": 1.1336,
+          "rmse": 5.3301,
+          "mape_gt_0_05": 42.56,
+          "mape_all": 43.22,
+          "mape_eligible_count": 4224,
+          "tuning_performed": true,
+          "selected_hyperparameters": {
+            "subsample": 0.8,
+            "n_estimators": 200,
+            "max_depth": 8,
+            "learning_rate": 0.15
+          },
+          "tuning_cv_r2_3fold": 0.9002
+        },
+        {
+          "model": "Random Forest Regressor (Strict Temporal Tuned <= 2015)",
+          "r2": 0.8146,
+          "mae": 1.1413,
+          "rmse": 5.3563,
+          "mape_gt_0_05": 46.97,
+          "mape_all": 47.44,
+          "mape_eligible_count": 4224,
+          "tuning_performed": true,
+          "selected_hyperparameters": {
+            "n_estimators": 200,
+            "min_samples_split": 2,
+            "min_samples_leaf": 1,
+            "max_depth": null
+          },
+          "tuning_cv_r2_3fold": 0.8988
+        },
+        {
+          "model": "Random Forest Regressor (Baseline d=20, No Crop_Year)",
+          "r2": 0.808,
+          "mae": 1.3367,
+          "rmse": 5.451,
+          "mape_gt_0_05": 61.52,
+          "mape_all": 62.54,
+          "mape_eligible_count": 4224,
+          "tuning_performed": false
+        },
+        {
+          "model": "XGBoost Regressor (Baseline lr=0.1, d=6)",
+          "r2": 0.8066,
+          "mae": 1.4716,
+          "rmse": 5.4705,
+          "mape_gt_0_05": 80.38,
+          "mape_all": 82.03,
+          "mape_eligible_count": 4224,
+          "tuning_performed": false
+        },
+        {
+          "model": "Gradient Boosting Regressor",
+          "r2": 0.801,
+          "mae": 1.5697,
+          "rmse": 5.5496,
+          "mape_gt_0_05": 89.25,
+          "mape_all": 90.97,
+          "mape_eligible_count": 4224,
+          "tuning_performed": false
+        },
+        {
+          "model": "Decision Tree Regressor",
+          "r2": 0.7569,
+          "mae": 1.4783,
+          "rmse": 6.1332,
+          "mape_gt_0_05": 66.51,
+          "mape_all": 67.69,
+          "mape_eligible_count": 4224,
+          "tuning_performed": false
+        },
+        {
+          "model": "Linear Regression",
+          "r2": 0.6456,
+          "mae": 2.7389,
+          "rmse": 7.4061,
+          "mape_gt_0_05": 167.45,
+          "mape_all": 170.86,
+          "mape_eligible_count": 4224,
+          "tuning_performed": false
         }
       ]
     },
@@ -91,15 +308,58 @@
       "train_records": 16208,
       "test_records": 3199,
       "preprocessing_fit_scope": "Crop_Year <= 2016 only",
-      "results": [
+      "model_selection_isolation": "Strict: preprocessing and RandomizedSearchCV fit solely on Crop_Year <= 2016",
+      "temporal_tuning_summary": [
         {
-          "model": "Extra Trees Regressor",
+          "candidate": "Random Forest Regressor",
+          "tuning_scope": "Crop_Year <= 2016 only (n=16208)",
+          "cv_folds": 3,
+          "n_iter": 8,
+          "randomized_search_3fold_cv_best_score": 0.9061,
+          "selected_hyperparameters": {
+            "n_estimators": 200,
+            "min_samples_split": 2,
+            "min_samples_leaf": 1,
+            "max_depth": null
+          }
+        },
+        {
+          "candidate": "Extra Trees Regressor",
+          "tuning_scope": "Crop_Year <= 2016 only (n=16208)",
+          "cv_folds": 3,
+          "n_iter": 8,
+          "randomized_search_3fold_cv_best_score": 0.9136,
+          "selected_hyperparameters": {
+            "n_estimators": 200,
+            "min_samples_split": 2,
+            "min_samples_leaf": 1,
+            "max_depth": null
+          }
+        },
+        {
+          "candidate": "XGBoost Regressor",
+          "tuning_scope": "Crop_Year <= 2016 only (n=16208)",
+          "cv_folds": 3,
+          "n_iter": 8,
+          "randomized_search_3fold_cv_best_score": 0.8998,
+          "selected_hyperparameters": {
+            "subsample": 0.8,
+            "n_estimators": 200,
+            "max_depth": 8,
+            "learning_rate": 0.15
+          }
+        }
+      ],
+      "baseline_results": [
+        {
+          "model": "Extra Trees Regressor (Baseline d=20)",
           "r2": 0.8284,
           "mae": 1.1316,
           "rmse": 5.3158,
           "mape_gt_0_05": 49.63,
           "mape_all": 49.63,
-          "mape_eligible_count": 3199
+          "mape_eligible_count": 3199,
+          "tuning_performed": false
         },
         {
           "model": "Random Forest Regressor (Baseline d=20)",
@@ -108,25 +368,28 @@
           "rmse": 5.6633,
           "mape_gt_0_05": 56.45,
           "mape_all": 56.45,
-          "mape_eligible_count": 3199
+          "mape_eligible_count": 3199,
+          "tuning_performed": false
         },
         {
-          "model": "XGBoost Regressor",
+          "model": "XGBoost Regressor (Baseline lr=0.1, d=6)",
           "r2": 0.7932,
           "mae": 1.4605,
           "rmse": 5.8353,
           "mape_gt_0_05": 78.12,
           "mape_all": 78.12,
-          "mape_eligible_count": 3199
+          "mape_eligible_count": 3199,
+          "tuning_performed": false
         },
         {
-          "model": "Random Forest Regressor (Tuned d=None, n=200)",
-          "r2": 0.7868,
-          "mae": 1.1529,
-          "rmse": 5.9254,
-          "mape_gt_0_05": 56.42,
-          "mape_all": 56.42,
-          "mape_eligible_count": 3199
+          "model": "Random Forest Regressor (Baseline d=20, No Crop_Year)",
+          "r2": 0.7917,
+          "mae": 1.3125,
+          "rmse": 5.8563,
+          "mape_gt_0_05": 56.13,
+          "mape_all": 56.13,
+          "mape_eligible_count": 3199,
+          "tuning_performed": false
         },
         {
           "model": "Gradient Boosting Regressor",
@@ -135,16 +398,8 @@
           "rmse": 6.0033,
           "mape_gt_0_05": 86.56,
           "mape_all": 86.56,
-          "mape_eligible_count": 3199
-        },
-        {
-          "model": "Random Forest Regressor (Tuned Config, No Crop_Year)",
-          "r2": 0.7728,
-          "mae": 1.2353,
-          "rmse": 6.1172,
-          "mape_gt_0_05": 60.33,
-          "mape_all": 60.33,
-          "mape_eligible_count": 3199
+          "mape_eligible_count": 3199,
+          "tuning_performed": false
         },
         {
           "model": "Decision Tree Regressor",
@@ -153,7 +408,8 @@
           "rmse": 6.5303,
           "mape_gt_0_05": 64.52,
           "mape_all": 64.52,
-          "mape_eligible_count": 3199
+          "mape_eligible_count": 3199,
+          "tuning_performed": false
         },
         {
           "model": "Linear Regression",
@@ -162,7 +418,184 @@
           "rmse": 7.8155,
           "mape_gt_0_05": 157.35,
           "mape_all": 157.35,
-          "mape_eligible_count": 3199
+          "mape_eligible_count": 3199,
+          "tuning_performed": false
+        }
+      ],
+      "tuned_results": [
+        {
+          "model": "Extra Trees Regressor (Strict Temporal Tuned <= 2016)",
+          "r2": 0.8313,
+          "mae": 0.8899,
+          "rmse": 5.2704,
+          "mape_gt_0_05": 36.19,
+          "mape_all": 36.19,
+          "mape_eligible_count": 3199,
+          "tuning_performed": true,
+          "selected_hyperparameters": {
+            "n_estimators": 200,
+            "min_samples_split": 2,
+            "min_samples_leaf": 1,
+            "max_depth": null
+          },
+          "tuning_cv_r2_3fold": 0.9136
+        },
+        {
+          "model": "XGBoost Regressor (Strict Temporal Tuned <= 2016)",
+          "r2": 0.7879,
+          "mae": 1.1165,
+          "rmse": 5.9102,
+          "mape_gt_0_05": 44.12,
+          "mape_all": 44.12,
+          "mape_eligible_count": 3199,
+          "tuning_performed": true,
+          "selected_hyperparameters": {
+            "subsample": 0.8,
+            "n_estimators": 200,
+            "max_depth": 8,
+            "learning_rate": 0.15
+          },
+          "tuning_cv_r2_3fold": 0.8998
+        },
+        {
+          "model": "Random Forest Regressor (Strict Temporal Tuned <= 2016)",
+          "r2": 0.7868,
+          "mae": 1.1529,
+          "rmse": 5.9254,
+          "mape_gt_0_05": 56.42,
+          "mape_all": 56.42,
+          "mape_eligible_count": 3199,
+          "tuning_performed": true,
+          "selected_hyperparameters": {
+            "n_estimators": 200,
+            "min_samples_split": 2,
+            "min_samples_leaf": 1,
+            "max_depth": null
+          },
+          "tuning_cv_r2_3fold": 0.9061
+        }
+      ],
+      "results": [
+        {
+          "model": "Extra Trees Regressor (Strict Temporal Tuned <= 2016)",
+          "r2": 0.8313,
+          "mae": 0.8899,
+          "rmse": 5.2704,
+          "mape_gt_0_05": 36.19,
+          "mape_all": 36.19,
+          "mape_eligible_count": 3199,
+          "tuning_performed": true,
+          "selected_hyperparameters": {
+            "n_estimators": 200,
+            "min_samples_split": 2,
+            "min_samples_leaf": 1,
+            "max_depth": null
+          },
+          "tuning_cv_r2_3fold": 0.9136
+        },
+        {
+          "model": "Extra Trees Regressor (Baseline d=20)",
+          "r2": 0.8284,
+          "mae": 1.1316,
+          "rmse": 5.3158,
+          "mape_gt_0_05": 49.63,
+          "mape_all": 49.63,
+          "mape_eligible_count": 3199,
+          "tuning_performed": false
+        },
+        {
+          "model": "Random Forest Regressor (Baseline d=20)",
+          "r2": 0.8052,
+          "mae": 1.2412,
+          "rmse": 5.6633,
+          "mape_gt_0_05": 56.45,
+          "mape_all": 56.45,
+          "mape_eligible_count": 3199,
+          "tuning_performed": false
+        },
+        {
+          "model": "XGBoost Regressor (Baseline lr=0.1, d=6)",
+          "r2": 0.7932,
+          "mae": 1.4605,
+          "rmse": 5.8353,
+          "mape_gt_0_05": 78.12,
+          "mape_all": 78.12,
+          "mape_eligible_count": 3199,
+          "tuning_performed": false
+        },
+        {
+          "model": "Random Forest Regressor (Baseline d=20, No Crop_Year)",
+          "r2": 0.7917,
+          "mae": 1.3125,
+          "rmse": 5.8563,
+          "mape_gt_0_05": 56.13,
+          "mape_all": 56.13,
+          "mape_eligible_count": 3199,
+          "tuning_performed": false
+        },
+        {
+          "model": "XGBoost Regressor (Strict Temporal Tuned <= 2016)",
+          "r2": 0.7879,
+          "mae": 1.1165,
+          "rmse": 5.9102,
+          "mape_gt_0_05": 44.12,
+          "mape_all": 44.12,
+          "mape_eligible_count": 3199,
+          "tuning_performed": true,
+          "selected_hyperparameters": {
+            "subsample": 0.8,
+            "n_estimators": 200,
+            "max_depth": 8,
+            "learning_rate": 0.15
+          },
+          "tuning_cv_r2_3fold": 0.8998
+        },
+        {
+          "model": "Random Forest Regressor (Strict Temporal Tuned <= 2016)",
+          "r2": 0.7868,
+          "mae": 1.1529,
+          "rmse": 5.9254,
+          "mape_gt_0_05": 56.42,
+          "mape_all": 56.42,
+          "mape_eligible_count": 3199,
+          "tuning_performed": true,
+          "selected_hyperparameters": {
+            "n_estimators": 200,
+            "min_samples_split": 2,
+            "min_samples_leaf": 1,
+            "max_depth": null
+          },
+          "tuning_cv_r2_3fold": 0.9061
+        },
+        {
+          "model": "Gradient Boosting Regressor",
+          "r2": 0.7812,
+          "mae": 1.5793,
+          "rmse": 6.0033,
+          "mape_gt_0_05": 86.56,
+          "mape_all": 86.56,
+          "mape_eligible_count": 3199,
+          "tuning_performed": false
+        },
+        {
+          "model": "Decision Tree Regressor",
+          "r2": 0.7411,
+          "mae": 1.4512,
+          "rmse": 6.5303,
+          "mape_gt_0_05": 64.52,
+          "mape_all": 64.52,
+          "mape_eligible_count": 3199,
+          "tuning_performed": false
+        },
+        {
+          "model": "Linear Regression",
+          "r2": 0.6291,
+          "mae": 2.7461,
+          "rmse": 7.8155,
+          "mape_gt_0_05": 157.35,
+          "mape_all": 157.35,
+          "mape_eligible_count": 3199,
+          "tuning_performed": false
         }
       ]
     }

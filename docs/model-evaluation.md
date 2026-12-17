@@ -50,4 +50,6 @@ To evaluate continuous crop yield predictions in **tonnes/hectare**, five indust
 * **Post-Selection 5-Fold CV $R^2$**: **0.9054 ± 0.0345** — *Note: Evaluated on X_train after RandomizedSearchCV; may be optimistically biased and is not an independent test score.*
 
 ### Agronomic Decision-Support Implications
+> **Tuning Scope Note:** In the random 80:20 benchmark above, only the top baseline (`Random Forest Regressor`) received hyperparameter tuning (`RandomizedSearchCV`); the remaining five models were evaluated at fixed baseline hyperparameters without equivalent search. Separate strictly isolated chronological validation (with per-cutoff temporal tuning) is recorded in `ml/models/chronological_validation.json`.
+
 The champion model achieves an $R^2$ score over **0.81**, explaining the overwhelming majority of variance across 54 distinct crops. Prediction errors average **0.82 tonnes/ha**, providing farmers and agricultural planners with an empirical foundation for seasonal yield forecasting.

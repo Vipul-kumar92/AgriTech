@@ -271,7 +271,7 @@ flowchart TD
 3. **Register Page (`/register`)**: New user onboarding with instant validation feedback.
 4. **Dashboard (`/dashboard`)**: KPI metric cards (Total Predictions, Avg Predicted Yield, Top Predicted Crop, Active Model R²), recent prediction list, quick predict shortcut, yield by season chart.
 5. **Crop Yield Prediction (`/predict`)**: Categorized form with intuitive dropdowns (Crop, State, Season) populated directly from dataset categories, numeric inputs for Area, Rainfall, Fertilizer, and Pesticides, live input hints, and validation alerts.
-6. **Prediction Result (`/predict/result/:id`)**: High-impact yield readout (`X.XX tonnes/hectare`), estimated total production (`X.XX tonnes`), model confidence interval, input summary recap, and feature influence breakdown.
+6. **Prediction Result (`/predict/result/:id`)**: High-impact yield readout (`X.XX tonnes/hectare`), estimated total production (`X.XX tonnes`), indicative heuristic uncertainty range (uncalibrated), input summary recap, and feature influence breakdown.
 7. **Prediction History (`/history`)**: Filterable data table by crop, state, and season with instant search, pagination, and direct links to prediction result drill-downs.
 8. **Analytics Hub (`/analytics`)**: Deep data visualization exploring yield by crop, yield by state/region, seasonal comparisons, rainfall vs. yield scatter plots, and fertilizer intensity curves.
 9. **Dataset Insights (`/dataset-insights`)**: Transparent overview of the real Indian agricultural dataset: record count, feature distributions, missing value audits, state coverage, and EDA visual gallery.

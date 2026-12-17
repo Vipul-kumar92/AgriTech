@@ -48,7 +48,7 @@ export const translations = {
     landing_step2_title: 'Pipeline Preprocessing',
     landing_step2_desc: 'Scikit-Learn ColumnTransformer calculates application intensities (kg/ha), scales numerical inputs, and one-hot encodes categories.',
     landing_step3_title: 'Random Forest Regression',
-    landing_step3_desc: 'Hyperparameter-optimized ensemble model generates an authentic yield prediction in tonnes/ha with empirical interval bounds.',
+    landing_step3_desc: 'Hyperparameter-optimized ensemble model generates a yield prediction in tonnes/ha with an indicative heuristic uncertainty range (uncalibrated).',
     landing_step4_title: 'Audit & Insights',
     landing_step4_desc: 'Prediction is securely saved to the platform registry. Explore historical trends, feature influences, and regional productivity comparisons.',
     landing_tech_title: 'Full-Stack Technology Stack',
@@ -132,7 +132,7 @@ export const translations = {
 
     // Predict Page
     predict_header_title: 'Agricultural Yield Prediction Lab',
-    predict_header_desc: 'Execute empirical machine learning inference to forecast crop yield in tonnes/ha with 95% confidence intervals.',
+    predict_header_desc: 'Execute empirical machine learning inference to forecast crop yield in tonnes/ha with an indicative heuristic uncertainty range (uncalibrated).',
     predict_live_weather_btn: 'Fetch Live Weather & Soil',
     predict_live_weather_fetching: 'Detecting Agro-Telemetry...',
     predict_crop_label: 'Target Crop',
@@ -244,7 +244,7 @@ export const translations = {
     landing_step2_title: '2. पाइपलाइन प्री-प्रोसेसिंग',
     landing_step2_desc: 'स्किकिट-लर्न कॉलम ट्रांसफॉर्मर प्रति हेक्टेयर खाद-कीटनाशक की गणना करता है और इनपुट को प्रोसेस करता है।',
     landing_step3_title: '3. रैंडम फॉरेस्ट रिग्रेशन',
-    landing_step3_desc: 'अनुकूलित एन्सेम्बल मॉडल अनुभवजन्य विश्वास सीमाओं के साथ टन/हेक्टेयर में सटीक उपज का अनुमान उत्पन्न करता है।',
+    landing_step3_desc: 'अनुकूलित एन्सेम्बल मॉडल सांकेतिक अनिश्चितता सीमा (uncalibrated) के साथ टन/हेक्टेयर में उपज का अनुमान उत्पन्न करता है।',
     landing_step4_title: '4. ऑडिट एवं अंतर्दृष्टि',
     landing_step4_desc: 'पूर्वानुमान सुरक्षित डेटाबेस में दर्ज होता है। ऐतिहासिक रुझान, कारक प्रभाव और क्षेत्रीय तुलना का विश्लेषण करें।',
     landing_tech_title: 'फुल-स्टैक तकनीकी संरचना',
@@ -328,7 +328,7 @@ export const translations = {
 
     // Predict Page
     predict_header_title: 'कृषि उपज पूर्वानुमान प्रयोगशाला',
-    predict_header_desc: '95% अनुभवजन्य विश्वास सीमाओं के साथ टन/हेक्टेयर में फसल उपज का सटीक पूर्वानुमान प्राप्त करें।',
+    predict_header_desc: 'सांकेतिक अनुमानित अनिश्चितता सीमा (uncalibrated) के साथ टन/हेक्टेयर में फसल उपज का पूर्वानुमान प्राप्त करें।',
     predict_live_weather_btn: 'लाइव मौसम व मृदा डेटा प्राप्त करें',
     predict_live_weather_fetching: 'कृषि-टेलीमेट्री खोजी जा रही है...',
     predict_crop_label: 'लक्षित फसल',
