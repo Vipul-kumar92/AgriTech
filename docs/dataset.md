@@ -4,9 +4,9 @@
 
 * **Dataset Name**: Indian Agricultural Crop Yield & Climate Dataset (1997–2020)
 * **Source**: Ministry of Agriculture & Farmers Welfare, Government of India & India Meteorological Department (IMD)
-* **Raw Records**: 19,689 observations
+* **Raw Records**: 19,689 observations (55 crops before Coconut partitioning)
 * **Raw Features**: 10 attributes
-* **Processed Records**: 19,407 observations
+* **Processed Records**: 19,407 observations (after removing 172 Coconut rows, 105 `Yield <= 0` rows, and 5 `Yield > 250` outlier rows)
 * **Target Variable**: `Yield`
 * **Target Unit**: **Tonnes per Hectare (tonnes/ha)** (100% consistent across all crops in the modeling set)
 * **Temporal Coverage**: 1997 to 2020 (24 continuous agricultural years)
@@ -32,7 +32,7 @@
 | `Fertilizer_per_Ha` | Continuous | kg / hectare | *Engineered Feature*: Input application intensity of fertilizer per unit land area. |
 | `Pesticide_per_Ha` | Continuous | kg / hectare | *Engineered Feature*: Input application intensity of pesticides per unit land area. |
 | `Log_Area` | Continuous | Log(ha + 1) | *Engineered Feature*: Logarithmic transform of cultivated area to normalize extreme skew. |
-| **`Yield` (Target)** | Continuous | **Tonnes / Hectare** | **Target variable: Crop productivity calculated as `Production / Area`.** |
+| **`Yield` (Target)** | Continuous | **Tonnes / Hectare** | **Upstream state-season yield column preserved from DES-MoAFW dataset (note: differs from `Production / Area` by >0.1 in 7,093 rows due to upstream district aggregation).** |
 
 ---
 
@@ -47,7 +47,8 @@ Mixing nuts/ha with tonnes/ha creates severe distribution skew, inflates regress
 
 **Solution Implemented**:
 1. All 172 Coconut records were partitioned out of the continuous tonnes/ha training dataset.
-2. The remaining 19,407 records operate on a **strictly uniform target unit of Tonnes/Hectare**.
+2. An additional 105 zero/negative-yield records and 5 extreme outliers (`Yield > 250` t/ha) were excluded.
+3. The remaining 19,407 records form the clean 54-crop modeling dataset (preserving upstream `Yield` values).
 
 ### Missing Values & Duplicate Records
 - **Raw Missing Values**: 0 null values in the primary dataset.

@@ -482,7 +482,7 @@ const PredictionResultPage = () => {
               {prediction.prediction_interval && (
                 <div className="pt-2 border-t border-white/10 print:border-slate-200">
                   <p className="text-xs text-emerald-200 print:text-slate-600 font-medium">
-                    {isHindi ? '80% अनुभवजन्य विश्वास अंतराल:' : 'Estimated 80% Empirical Interval:'}
+                    {isHindi ? 'अनुमानित अनिश्चितता सीमा (सांकेतिक):' : 'Indicative Heuristic Uncertainty Range:'}
                   </p>
                   <p className="text-sm font-bold text-white print:text-emerald-800">
                     {prediction.prediction_interval.lower} – {prediction.prediction_interval.upper} {isHindi ? 'टन/हे.' : 'tonnes/ha'}

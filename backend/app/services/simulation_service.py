@@ -180,19 +180,24 @@ def calculate_farm_economics(
     net farm return, PMFBY crop insurance premium, and KCC crop loan eligibility.
     """
     cleaned_crop = crop.strip()
+    safe_area = max(0.01, float(area_ha))
+    safe_yield = max(0.0, float(predicted_yield_t_ha))
+    safe_fert_kg = max(0.0, float(fertilizer_kg))
+    safe_pest_kg = max(0.0, float(pesticide_kg))
+
     msp_per_quintal = MSP_RATES_INR_PER_QUINTAL.get(cleaned_crop, DEFAULT_MSP_FALLBACK)
     has_custom_mandi = mandi_rate_inr is not None and float(mandi_rate_inr) > 0
     applied_per_quintal = float(mandi_rate_inr) if has_custom_mandi else msp_per_quintal
     applied_per_tonne = applied_per_quintal * 10.0  # 1 tonne = 10 quintals
 
-    total_production_tonnes = predicted_yield_t_ha * area_ha
+    total_production_tonnes = safe_yield * safe_area
     total_production_quintals = total_production_tonnes * 10.0
 
     msp_gross_revenue_inr = total_production_quintals * msp_per_quintal
     gross_revenue_inr = total_production_quintals * applied_per_quintal
 
-    fertilizer_cost_inr = fertilizer_kg * AVG_FERTILIZER_PRICE_PER_KG
-    pesticide_cost_inr = pesticide_kg * AVG_PESTICIDE_PRICE_PER_KG
+    fertilizer_cost_inr = safe_fert_kg * AVG_FERTILIZER_PRICE_PER_KG
+    pesticide_cost_inr = safe_pest_kg * AVG_PESTICIDE_PRICE_PER_KG
     total_chemical_cost_inr = fertilizer_cost_inr + pesticide_cost_inr
 
     estimated_net_return_inr = max(0.0, gross_revenue_inr - total_chemical_cost_inr)
@@ -200,13 +205,13 @@ def calculate_farm_economics(
     mandi_vs_msp_diff_inr = round(gross_revenue_inr - msp_gross_revenue_inr, 2)
     mandi_vs_msp_pct = round(((applied_per_quintal - msp_per_quintal) / msp_per_quintal) * 100.0, 1) if msp_per_quintal > 0 else 0.0
 
-    insurance_and_kcc = calculate_pmfby_and_kcc(cleaned_crop, area_ha, season=season)
+    insurance_and_kcc = calculate_pmfby_and_kcc(cleaned_crop, safe_area, season=season)
 
     return {
         "crop": cleaned_crop,
         "season": season,
-        "area_hectares": area_ha,
-        "predicted_yield_t_ha": round(predicted_yield_t_ha, 2),
+        "area_hectares": safe_area,
+        "predicted_yield_t_ha": round(safe_yield, 2),
         "total_production_tonnes": round(total_production_tonnes, 2),
         "total_production_quintals": round(total_production_quintals, 2),
         "price_mode": "LOCAL_MANDI" if has_custom_mandi else "MSP",
@@ -243,9 +248,9 @@ def calculate_farm_economics(
             "estimated_1yr_interest_inr": insurance_and_kcc["estimated_1yr_interest_inr"],
         },
         "pricing_source": (
-            "Local Mandi Market Rate (Compared against CACP MSP)"
+            "Local Mandi Market Rate (Indicative; compared against CACP MSP)"
             if has_custom_mandi
-            else "Government of India CACP / MSP 2024–25 Gazette"
+            else "Static CACP / MSP 2024–25 Reference & Benchmark Estimate (Non-Advisory)"
         )
     }
 

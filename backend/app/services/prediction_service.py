@@ -98,9 +98,8 @@ class PredictionEngine:
         # Calculate total harvested production
         total_production = round(predicted_yield * input_data.area, 2)
 
-        # Calculate prediction interval based on empirical test RMSE
-        rmse = self.metadata.get("metrics", {}).get("rmse", 4.8)
-        # Using 80% empirical prediction interval factor (1.28 * standard error of estimation)
+        # Heuristic uncertainty band derived from empirical holdout RMSE (indicative range, not a calibrated 80% CI)
+        rmse = self.metadata.get("metrics", {}).get("rmse", 4.801)
         margin = round(min(predicted_yield * 0.25, 1.28 * (rmse / 5.0)), 2)
         lower_bound = max(0.01, round(predicted_yield - margin, 2))
         upper_bound = round(predicted_yield + margin, 2)

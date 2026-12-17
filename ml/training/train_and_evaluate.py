@@ -115,7 +115,7 @@ def main():
 
         # 5-Fold Cross-Validation on Training set (using negative MSE for standard scikit-learn scoring)
         print("Running 5-Fold Cross Validation...")
-        cv_scores = cross_val_score(pipeline, X_train, y_train, cv=kfold, scoring='r2', n_jobs=-1)
+        cv_scores = cross_val_score(pipeline, X_train, y_train, cv=kfold, scoring='r2', n_jobs=1)
         cv_mean = float(np.mean(cv_scores))
         cv_std = float(np.std(cv_scores))
         print(f"5-Fold CV R²: {cv_mean:.4f} (+/- {cv_std:.4f})")
@@ -202,7 +202,7 @@ def main():
         cv=3,
         scoring='r2',
         random_state=42,
-        n_jobs=-1,
+        n_jobs=1,
         verbose=1
     )
     print(f"Optimizing hyperparameters for {best_candidate_name}...")
@@ -279,6 +279,8 @@ def main():
     joblib.dump(best_pipeline, model_save_path)
     print(f"Serialized production pipeline saved to {model_save_path}")
 
+    tuned_cv_scores = cross_val_score(best_pipeline, X_train, y_train, cv=kfold, scoring='r2', n_jobs=1)
+
     # Metadata JSON
     metadata = {
         "model_name": f"{best_candidate_name} (Optimized)",
@@ -306,8 +308,11 @@ def main():
         "cross_validation": {
             "cv_folds": 5,
             "metric": "R2",
-            "mean": comparison_df.iloc[0]['CV_R2_Mean'],
-            "std": comparison_df.iloc[0]['CV_R2_Std']
+            "mean": round(float(np.mean(tuned_cv_scores)), 4),
+            "std": round(float(np.std(tuned_cv_scores)), 4),
+            "baseline_mean": float(comparison_df.iloc[0]['CV_R2_Mean']),
+            "baseline_std": float(comparison_df.iloc[0]['CV_R2_Std']),
+            "randomized_search_3fold_r2": round(float(search.best_score_), 4),
         },
         "best_hyperparameters": {k.replace('regressor__', ''): v for k, v in best_params.items()},
         "feature_importance_percent": normalized_base_influence,
@@ -406,9 +411,9 @@ To evaluate continuous crop yield predictions in **tonnes/hectare**, five indust
 4. **Coefficient of Determination ($R^2$)**:
    $$R^2 = 1 - \\frac{{\\sum (y_i - \\hat{{y}}_i)^2}}{{\\sum (y_i - \\bar{{y}})^2}}$$
    Quantifies the proportion of variance in crop yield explained by the agricultural, meteorological, and management input features.
-5. **Mean Absolute Percentage Error (MAPE)**:
-   $$\\text{{MAPE}} = \\frac{{100}}{{N}} \\sum_{{i=1}}^{{N}} \\left| \\frac{{y_i - \\hat{{y}}_i}}{{y_i}} \\right|$$
-   Measures relative prediction inaccuracy as a percentage.
+5. **Mean Absolute Percentage Error (MAPE, Thresholded $y_i > 0.05$)**:
+   $$\\text{{MAPE}}_{{>0.05}} = \\frac{{100}}{{|\\mathcal{{E}}|}} \\sum_{{i \\in \\mathcal{{E}}}} \\left| \\frac{{y_i - \\hat{{y}}_i}}{{y_i}} \\right|, \\quad \\mathcal{{E}} = \\{{i : y_i > 0.05\\}}$$
+   Measures relative prediction error while excluding near-zero observations ($y_i \\le 0.05\\text{{ t/ha}}$).
 
 ---
 
@@ -428,7 +433,7 @@ To evaluate continuous crop yield predictions in **tonnes/hectare**, five indust
 ## 3. Production Model Performance (After Hyperparameter Tuning)
 
 * **Selected Production Algorithm**: `{best_name}`
-* **Production Pipeline File**: `crop_yield_model_v1.joblib`
+* **Production Pipeline File**: `crop_yield_model_v1.0.joblib`
 * **Test MAE**: **{mae_tuned:.4f} tonnes/ha**
 * **Test RMSE**: **{rmse_tuned:.4f} tonnes/ha**
 * **Test $R^2$**: **{r2_tuned:.4f}**
@@ -480,10 +485,10 @@ The system utilizes an enterprise-grade Scikit-Learn `Pipeline` coupled with a `
 
 ## 2. In-Memory Pipeline Persistence
 
-The fitted pipeline is serialized using `joblib` into `ml/models/crop_yield_model_v1.joblib`. During FastAPI backend startup:
+The fitted pipeline is serialized using `joblib` into `ml/models/crop_yield_model_v1.0.joblib`. During FastAPI backend startup:
 1. The serialized pipeline is loaded once into memory during the application lifespan.
-2. Incoming prediction payloads are transformed on-the-fly using the pre-fitted encoders and scalers.
-3. Cold-start latency is < 15ms per prediction.
+2. Incoming prediction payloads are transformed identically using the pre-fitted encoders and scalers inside the `Pipeline`.
+3. Eliminates per-request joblib disk deserialization overhead during inference.
 """
     pipeline_doc_path = os.path.join(DOCS_DIR, "ml-pipeline.md")
     with open(pipeline_doc_path, "w", encoding="utf-8") as f:

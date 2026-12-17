@@ -27,7 +27,7 @@ Register a new user account.
       "id": "67401a...",
       "name": "Ramesh Patel",
       "email": "ramesh@example.com",
-      "role": "USER",
+      "role": "FARMER",
       "created_at": "2026-09-21T10:00:00Z"
     }
   }
@@ -38,14 +38,14 @@ Authenticate existing account and retrieve JWT bearer token.
 * **Request Body**:
   ```json
   {
-    "email": "admin@agritech.com",
-    "password": "Admin@12345"
+    "email": "user@example.com",
+    "password": "<password>"
   }
   ```
 * **Response (200 OK)**: Returns JWT bearer token and user object.
 
-### `GET /api/auth/me`
-Retrieve currently authenticated profile.
+### `GET /api/auth/me` & `PUT /api/auth/profile`
+Retrieve or update profile details (`name`, `phone`, `picture`) for the authenticated user.
 * **Headers**: `Authorization: Bearer <token>`
 
 ---
@@ -99,30 +99,23 @@ Run real machine learning inference for crop yield estimation.
 ### `GET /api/predictions`
 Retrieve user's historical prediction logs with pagination and filters (`crop`, `state`, `season`, `search`).
 
-### `GET /api/predictions/{id}`
-Retrieve granular input parameters and breakdown for a specific prediction ID.
+### `GET /api/predictions/{prediction_id}` & `DELETE /api/predictions/{prediction_id}`
+Retrieve granular details or delete a prediction owned by the authenticated user (or any prediction for `ADMIN`).
 
 ---
 
-## 3. Analytics & System Endpoints
+## 3. Analytics, Advisory, Weather & Admin Endpoints
 
-### `GET /api/analytics`
-High-level KPIs, crop yield distributions, seasonal variances, and regional productivity.
-
-### `GET /api/dataset/stats`
-Statistical provenance of the 19,407-record training dataset.
-
-### `GET /api/models`
-Comparative benchmarks of all 6 evaluated regression models.
-
-### `GET /api/feature-importance`
-Normalized Gini feature influence percentages for the production model.
-
-### `POST /api/feedback`
-Submit farmer satisfaction rating (1–5 stars) and qualitative feedback.
-
-### `GET /api/admin/stats`
-Global administrative metrics (requires `role: ADMIN`).
-
-### `GET /api/health`
-Liveness and readiness health check verifying database and model status.
+- `GET /api/analytics` — KPIs, crop/state/season distributions, rainfall & fertilizer trends, and 24-year yearly trajectory.
+- `GET /api/dataset/stats` — Statistical provenance and unique categories (`54` crops, `30` states, `6` seasons) of the `19,407`-record dataset.
+- `GET /api/models` & `GET /api/models/{version}` — Benchmarks of all 6 evaluated baseline regressors plus active model metadata.
+- `GET /api/feature-importance` — Normalized MDI feature influence percentages (non-causal).
+- `POST /api/recommend-crops` — Vectorized Top-$N$ crop ranking by estimated net MSP return (`Best Profit` vs `Best Yield`).
+- `GET /api/economics/msp` — Indicative MSP vs custom Mandi revenue, static PMFBY caps, and KCC limit estimates.
+- `POST /api/simulate` — Rainfall shock (`-40%..+40%`) and fertilizer rate (`50..250 kg/ha`) sensitivity simulation.
+- `GET /api/weather/live` & `GET /api/weather/locate` — Open-Meteo 7-day forecast (with IMD fallback) and Haversine GPS nearest-state resolver.
+- `GET /api/crop-doctor/catalog` & `POST /api/crop-doctor/diagnose` — Rule-based pest/disease/nutrient triage linked to 3-day spray windows.
+- `GET /api/map/states` — Regional yield tiers across all 30 states/UTs.
+- `POST /api/feedback` — Submit 1–5 star ratings and comments for a prediction.
+- `GET /api/admin/stats`, `GET /api/admin/users`, `PUT /api/admin/users/{id}/role`, `GET /api/admin/predictions`, `GET /api/admin/logs`, `GET /api/admin/feedback` — Admin governance endpoints (`role: ADMIN`).
+- `GET /api/health` — Liveness and readiness check verifying MongoDB and ML pipeline status.

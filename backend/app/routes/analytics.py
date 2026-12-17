@@ -207,7 +207,7 @@ async def get_analytics_overview(
     ]
     cursor = db.predictions.aggregate(avg_pred_pipeline)
     avg_pred_res = await cursor.to_list(length=1)
-    avg_predicted_yield = round(avg_pred_res[0]["avg_yield"], 2) if avg_pred_res else ds_stats.get("average_yield", 4.12)
+    avg_predicted_yield = round(avg_pred_res[0]["avg_yield"], 2) if avg_pred_res and avg_pred_res[0].get("avg_yield") is not None else ds_stats.get("average_yield", 0.0)
 
     # Most predicted crop
     crop_pipeline = [
@@ -217,7 +217,7 @@ async def get_analytics_overview(
     ]
     cursor_crop = db.predictions.aggregate(crop_pipeline)
     top_crop_res = await cursor_crop.to_list(length=1)
-    most_predicted_crop = top_crop_res[0]["_id"] if top_crop_res else "Rice"
+    most_predicted_crop = top_crop_res[0]["_id"] if top_crop_res and top_crop_res[0].get("_id") else "N/A"
 
     # Active model metadata
     model_r2 = 0.8147
@@ -401,8 +401,9 @@ async def recommend_top_profitable_crops(req: CropRecommendationRequest):
 @router.get("/map/states", response_model=List[Dict[str, Any]])
 async def get_map_states_data():
     """Retrieve regional agricultural metrics and coordinates for India Map visualization."""
-    ds = get_cached_dataset_stats()
-    df = pd.read_csv(settings.PROCESSED_DATA_PATH)
+    df = _load_processed_df()
+    if df is None or df.empty:
+        return []
     
     state_metrics = []
     grouped = df.groupby('State')

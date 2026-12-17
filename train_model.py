@@ -1,7 +1,9 @@
 """
-Quick Model Training Script
-Trains and serializes the crop yield prediction model from the cleaned dataset.
-Usage: python train_model.py
+Quick Fallback Model Bootstrap Script
+NOTE: Trains an untuned baseline RandomForestRegressor (n_estimators=100, max_depth=20)
+on 100% of cleaned_crop_yield.csv strictly as an emergency fallback when serialized
+artifacts are absent. For reproducible benchmarked artifacts and metadata.json, run:
+    python ml/training/train_and_evaluate.py
 """
 
 import os

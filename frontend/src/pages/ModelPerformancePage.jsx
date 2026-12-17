@@ -73,7 +73,7 @@ const ModelPerformancePage = () => {
               {activeMeta.model_name || 'Random Forest Regressor (Optimized)'}
             </h2>
             <p className="text-xs sm:text-sm text-emerald-200 max-w-xl">
-              Selected based on superior generalization, lowest test MAE (0.82 t/ha), and highest 5-fold cross-validation stability (0.90 ± 0.03).
+              Selected on the 80/20 random holdout split with lowest test MAE (0.82 t/ha) and high 5-fold cross-validation stability (0.9054 ± 0.0345 tuned; 0.9044 ± 0.0334 baseline).
             </p>
           </div>
 

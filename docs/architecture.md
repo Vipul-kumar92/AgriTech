@@ -20,7 +20,7 @@ flowchart TD
     end
 
     subgraph API ["Application Server (FastAPI + Uvicorn)"]
-        Router["FastAPI Route Controller (/api/v1)"]
+        Router["FastAPI Route Controller (/api)"]
         Security["JWT & Bcrypt Security Handler"]
         Validator["Pydantic Validation & Sanitization Engine"]
         Engine["Prediction Engine Service (Singleton)"]
@@ -66,4 +66,4 @@ flowchart TD
 ### B. Security & Authentication
 - **Password Protection**: Plaintext passwords are salted and hashed using direct `bcrypt` hashing with 12 computational rounds.
 - **Stateless Tokens**: HMAC-SHA256 (`HS256`) JSON Web Tokens contain subject email, user name, role, and expiration timestamps.
-- **Role Guards**: Endpoints enforce role hierarchy (`USER` vs `ADMIN`).
+- **Role Guards**: Endpoints enforce role hierarchy (`FARMER` vs `ADMIN`; `POST /api/auth/register` standardizes new accounts to `FARMER`).

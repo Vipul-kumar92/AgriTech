@@ -13,9 +13,8 @@ This document contains 25 questions and answers designed to prepare engineering 
 ### Q3: Why regression instead of classification?
 **Answer**: Yield is a continuous physical quantity measured in tonnes per hectare. Classification assigns discrete labels (e.g. recommending "Rice" vs "Wheat"), whereas regression predicts a numerical production estimate.
 
-### Q4: What is crop yield and how is it calculated?
-**Answer**: Crop yield is agricultural productivity per unit area. It is calculated as:
-$$\text{Yield} = \frac{\text{Total Harvested Production (Metric Tonnes)}}{\text{Cultivated Area (Hectares)}} = \text{Tonnes/Hectare}$$
+### Q4: What is crop yield and how is it represented in the dataset?
+**Answer**: Crop yield measures productivity in **tonnes/hectare**. Our cleaned corpus preserves the upstream DES-MoAFW state-level `Yield` column across 54 non-coconut crops (note that in 7,093 rows of the upstream CSV, `Yield` differs from `Production / Area` by >0.1 due to district-to-state aggregation).
 
 ### Q5: What dataset was used?
 **Answer**: The Indian Agricultural Crop Yield & Climate Dataset (1997–2020), comprising 19,407 cleaned records sourced from the Ministry of Agriculture & Farmers Welfare and the India Meteorological Department (IMD), covering 30 Indian states, 54 crops, and 6 seasons.
@@ -46,8 +45,8 @@ $$\text{Yield} = \frac{\text{Total Harvested Production (Metric Tonnes)}}{\text{
 ### Q10: What metrics did you evaluate?
 **Answer**: Mean Absolute Error (MAE), Mean Squared Error (MSE), Root Mean Squared Error (RMSE), Coefficient of Determination ($R^2$), and Mean Absolute Percentage Error (MAPE).
 
-### Q11: Why is Random Forest the best model?
-**Answer**: Random Forest achieved the best generalization balance on the test set: $R^2 = 0.8147$, $\text{MAE} = 0.8219\text{ tonnes/ha}$, and the highest 5-fold cross-validation stability ($R^2 = 0.9044 \pm 0.0334$), effectively handling diverse crop biomass scales without overfitting.
+### Q11: Why is Random Forest the best model on the random split?
+**Answer**: On the 80/20 random split, Tuned Random Forest achieved the strongest test metrics: $R^2 = 0.8147$, $\text{MAE} = 0.8219\text{ tonnes/ha}$, 5-fold CV $R^2 = 0.9054 \pm 0.0345$ (baseline 5-fold CV $0.9044 \pm 0.0334$). As documented in limitations, however, chronological testing on future years (`2017–2020`) shifts stability toward regularized Extra Trees ($R^2 = 0.8284$).
 
 ### Q12: Why should you NEVER claim "Accuracy = 95%" for regression?
 **Answer**: "Accuracy" is mathematically defined for classification as $(\text{TP} + \text{TN}) / \text{Total}$. For continuous regression, predictions rarely equal ground truth to infinite decimals. The correct terminology is $R^2$ score ($0.81$) or MAE ($0.82\text{ t/ha}$).

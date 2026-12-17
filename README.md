@@ -38,7 +38,7 @@
 ## Core Capabilities
 
 ### 1. Empirical ML Yield Prediction & Top-5 Crop Recommender
-- **Single-Crop Inference (`/predict`):** Forecasts yield (`tonnes/hectare`), total harvest (`tonnes`), 80% empirical prediction intervals, and Gini feature importance.
+- **Single-Crop Inference (`/api/predict`):** Forecasts yield (`tonnes/hectare`), total harvest (`tonnes`), an indicative heuristic uncertainty range, and Gini feature importance.
 - **Top-5 Profitable Crop Recommender (`POST /api/recommend-crops`):** Evaluates regionally suited crops for the farmer's state & season in a single vectorized ML batch pass and ranks **Top-5 crops by net MSP profit (`₹`)**, featuring a **"Best Profit Crop vs Best Yield Crop"** dual-axis comparison chart.
 - **Bilingual Voice Input:** Speak parameters naturally in **English or Hindi** (e.g., *"50 hectare Rice Punjab Kharif"* or *"5 एकड़ गेहूं उत्तर प्रदेश रबी"*) to auto-fill forms cleanly.
 
@@ -78,12 +78,12 @@
 
 | Rank | Algorithm | MAE (t/ha) | $R^2$ Score | 5-Fold CV $R^2$ |
 | :--- | :--- | :---: | :---: | :---: |
-| **1 (Champion)** | **Random Forest Regressor (Optimized)** | **0.82** | **0.8147** | **0.9044 ± 0.0334** |
-| 2 | Extra Trees Regressor | 0.96 | 0.8016 | — |
-| 3 | XGBoost Regressor | 1.25 | 0.7843 | — |
-| 4 | Gradient Boosting Regressor | 1.37 | 0.7504 | — |
-| 5 | Decision Tree Regressor | 1.29 | 0.6045 | — |
-| 6 | Linear Regression (Baseline) | 2.48 | 0.5779 | — |
+| **1 (Champion)** | **Random Forest Regressor (Tuned: `n_estimators=200, max_depth=None`)** | **0.8219** | **0.8147** | **0.9054 ± 0.0345** *(tuned)* / `0.9044 ± 0.0334` *(baseline)* |
+| 2 | Extra Trees Regressor (`n_estimators=100, max_depth=20`) | 0.9621 | 0.8016 | 0.8967 ± 0.0518 |
+| 3 | XGBoost Regressor (`n_estimators=100, max_depth=6`) | 1.2550 | 0.7843 | 0.8945 ± 0.0394 |
+| 4 | Gradient Boosting Regressor (`n_estimators=100, max_depth=5`) | 1.3745 | 0.7504 | 0.8852 ± 0.0362 |
+| 5 | Decision Tree Regressor (`max_depth=15`) | 1.2922 | 0.6045 | 0.8325 ± 0.0610 |
+| 6 | Linear Regression (Baseline) | 2.4819 | 0.5779 | 0.6799 ± 0.0287 |
 
 ---
 
@@ -129,19 +129,19 @@ npm run dev
 ```
 Web / PWA app: `http://127.0.0.1:5173`
 
-### 3. Demo Credentials
-| Role | Email | Password |
-| :--- | :--- | :--- |
-| **Demo Farmer** | `farmer@agritech.com` | `Farmer@12345` |
-| **Administrator** | `admin@agritech.com` | `Admin@12345` |
+### 3. Demonstration Accounts
+Seeded `FARMER` and `ADMIN` demo accounts are initialized automatically on first MongoDB startup (`backend/app/database.py`) and can be selected from the UI demo sign-in buttons in development environments. Do not commit or expose production credentials or `JWT_SECRET_KEY` overrides.
 
 ---
 
 ## Automated Testing
 
 ```bash
-# Backend, ML Pipeline & Security Tests (25 tests)
-python -m pytest tests/test_ml_pipeline.py tests/test_security_and_config.py backend/tests/test_api.py -v
+# Backend, ML Pipeline & Security Tests (no live MongoDB required for ML/Security suites)
+python -m pytest tests/test_ml_pipeline.py tests/test_security_and_config.py -v
+
+# Full API Integration Suite (requires running MongoDB at MONGODB_URL)
+python -m pytest backend/tests/test_api.py -v
 
 # Frontend Vitest Suite & Production Bundle Build
 cd frontend && npm test && npm run build

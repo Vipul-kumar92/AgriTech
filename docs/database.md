@@ -19,7 +19,7 @@ Stores registered user identities, password hashes, and authorization roles.
   "name": "Vipul Farmer",
   "email": "farmer@agritech.com",
   "password_hash": "$2b$12$...",
-  "role": "USER", // "USER" or "ADMIN"
+  "role": "FARMER", // "FARMER" or "ADMIN"
   "created_at": "2026-09-21T10:00:00Z"
 }
 ```
@@ -31,7 +31,7 @@ Immutable audit log of all generated crop yield predictions.
 {
   "_id": "ObjectId",
   "user_id": "ObjectId or 'anonymous'",
-  "user_email": "farmer@agritech.com",
+  "user_email": "farmer@example.com",
   "input_features": {
     "crop": "Wheat",
     "season": "Rabi",
@@ -66,7 +66,7 @@ Collects farmer satisfaction ratings and qualitative commentary.
   "_id": "ObjectId",
   "prediction_id": "ObjectId",
   "user_id": "ObjectId",
-  "user_email": "farmer@agritech.com",
+  "user_email": "farmer@example.com",
   "rating": 5,
   "comment": "Accurate estimate matching local harvest figures.",
   "created_at": "2026-09-21T10:06:00Z"

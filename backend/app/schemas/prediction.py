@@ -23,6 +23,7 @@ class PredictionResponse(BaseModel):
     predicted_total_production: float
     production_unit: str = "metric tonnes"
     prediction_interval: Dict[str, float]
+    interval_methodology: str = "heuristic_uncalibrated"
     model_version: str
     model_name: str
     created_at: str

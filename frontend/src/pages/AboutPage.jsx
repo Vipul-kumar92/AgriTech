@@ -14,7 +14,7 @@ import {
 const vivaQuestions = [
   {
     q: 'Why is Crop Yield Prediction a vital application of machine learning in agriculture?',
-    a: 'Agriculture sustains over 50% of the Indian workforce and is highly sensitive to climate anomalies, erratic monsoons, and shifting fertilizer dynamics. Building an empirical machine learning decision-support system provides farmers, banks, and policy planners with actionable yield forecasts rather than guesswork.'
+    a: 'Agriculture employs over 40% of the South Asian labor force and is sensitive to climate anomalies, erratic monsoons, and shifting fertilizer dynamics. Building an empirical machine learning decision-support system provides farmers, banks, and policy planners with indicative yield estimates rather than guesswork.'
   },
   {
     q: 'Why is this framed as a Regression problem rather than Classification?',
@@ -22,7 +22,7 @@ const vivaQuestions = [
   },
   {
     q: 'What is the primary target variable and its exact unit?',
-    a: 'The target variable is Yield in Tonnes per Hectare (tonnes/ha), calculated as harvested production in metric tonnes divided by cultivated land in hectares.'
+    a: 'The target variable is Yield in Tonnes per Hectare (tonnes/ha) from the DES-MoAFW state agricultural dataset (54 non-coconut crops; note that upstream state-level Yield figures can differ from summed Production / Area ratios due to district-level aggregation).'
   },
   {
     q: 'What dataset was used and what is its provenance?',
@@ -130,7 +130,7 @@ const AboutPage = () => {
             <span className="font-bold text-emerald-700 block mb-1">RQ4: Model Cross-Validation Stability</span>
             <p className="text-slate-600">
               <em>How stable is the model under 5-Fold Cross Validation?</em><br />
-              <strong>Empirical Finding:</strong> Random Forest demonstrated high cross-validation stability with a mean $R^2$ of $0.9044 \pm 0.0334$.
+              <strong>Empirical Finding:</strong> Random Forest demonstrated strong cross-validation stability on the training partition with mean $R^2$ of $0.9044 \pm 0.0334$ (baseline) and $0.9054 \pm 0.0345$ (tuned), though chronological evaluation on unseen future years drops to $R^2 = 0.7868$–$0.8146$.
             </p>
           </div>
 

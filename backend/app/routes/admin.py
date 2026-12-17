@@ -34,7 +34,7 @@ async def get_admin_dashboard_stats(admin_user: dict = Depends(get_current_admin
     rating_pipeline = [{"$group": {"_id": None, "avg_rating": {"$avg": "$rating"}}}]
     cursor_rate = db.feedback.aggregate(rating_pipeline)
     rate_res = await cursor_rate.to_list(length=1)
-    avg_rating = round(rate_res[0]["avg_rating"], 1) if rate_res else 4.9
+    avg_rating = round(rate_res[0]["avg_rating"], 1) if rate_res and rate_res[0].get("avg_rating") is not None else 0.0
 
     active_meta = {}
     if os.path.exists(settings.METADATA_PATH):
